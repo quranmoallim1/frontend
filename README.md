@@ -13,17 +13,39 @@ It talks to the Django backend (`noorquran-django-backend/`) for everything.
   address + the `rpc(name, {...})` → Django translator + classroom socket
 - `src/styles.css` — theme
 
-## Deploy (GitHub → Cloudflare)
+## Deploy (GitHub → Cloudflare Workers)
 
-GitHub repository: <https://github.com/emsafdar/noorquran-frontend>
+GitHub repository: <https://github.com/quranmoallim1/frontend>
 
-Live URL: <https://noorquran-frontend.safdar-isl08.workers.dev/>
+This is a static-assets Worker, configured in `wrangler.jsonc`:
 
-Cloudflare is connected to this repository and deploys automatically on every
-push to `main`. No build command is needed.
+- no build step and no Worker script
+- `assets.directory` is the repository root
+- unknown paths fall back to `index.html` (SPA routing)
+- `_redirects` handles the `/liveclass/*` pages explicitly
 
-The backend allows `https://*.safdar-isl08.workers.dev` and
-`https://*.pages.dev` origins.
+### Automatic deploys with Workers Builds
+
+In the Cloudflare dashboard go to **Workers & Pages → Create → Workers →
+Connect to Git**, select `quranmoallim1/frontend`, and use:
+
+| Setting | Value |
+|---------|-------|
+| Build command | *(leave empty)* |
+| Deploy command | `npx wrangler deploy` |
+| Root directory | `/` |
+
+Every push to `main` then publishes the site. The public URL is
+`https://quranmoallim-frontend.<your-workers-subdomain>.workers.dev`.
+
+### Manual deploy
+
+```bash
+npx wrangler login
+npx wrangler deploy
+```
+
+The backend allows `https://*.workers.dev` and `https://*.pages.dev` origins.
 
 ## Point it at your backend (already configured)
 
