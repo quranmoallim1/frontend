@@ -47,24 +47,25 @@ npx wrangler deploy
 
 The backend allows `https://*.workers.dev` and `https://*.pages.dev` origins.
 
-## Point it at your backend (already configured)
+## Point it at your backend
 
-This copy is preconfigured for the live Vercel backend:
+The current defaults point at the existing Vercel backend:
 
 ```text
 Backend:  https://noorquran-flame.vercel.app
 Frontend: https://noorquran-frontend.safdar-isl08.workers.dev
 ```
 
-`src/config.js` defines the API/WS hosts once as defaults. For a fork, set
-`window.NQ_API_BASE` and `window.NQ_WS_BASE` in a small script **before** that
-file loads. Do not add `/api/` to the base URL — the adapter appends `/api/...`
-and `/ws/...` itself.
+If you create a new Vercel project, change **only** `DEFAULT_API_BASE` and
+`DEFAULT_WS_BASE` near the top of `src/config.js`. That file publishes the
+resolved values as `window.NQ_API_BASE` / `window.NQ_WS_BASE`, so the startup
+wizard and dashboard guide follow automatically. Do not add `/api/` to the
+base URL — the adapter appends `/api/...` and `/ws/...` itself.
 
-The backend allows the Cloudflare origin in `CORS_ALLOWED_ORIGINS` and
-`CSRF_TRUSTED_ORIGINS` (exact origins only; no wildcards). The classroom socket
-sends the login token as a WebSocket subprotocol, so opening a class requires a
-real login that belongs to that lesson.
+On the backend, set `FRONTEND_ORIGIN` to the new Worker origin (for example
+`https://quranmoallim-frontend.YOUR-SUBDOMAIN.workers.dev`). The classroom
+socket sends the login token as a WebSocket subprotocol, so opening a class
+requires a real login that belongs to that lesson.
 
 Teacher signup is now an application: no login is created until an admin
 approves it and sets a temporary password. Admissions and student progress

@@ -20,6 +20,12 @@ var DEFAULT_WS_BASE = "wss://noorquran-flame.vercel.app";
 var API_BASE = (window.NQ_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, "");
 var WS_BASE = (window.NQ_WS_BASE || DEFAULT_WS_BASE).replace(/\/+$/, "");
 
+/* Share the resolved values with scripts loaded after this file
+ * (startup-wizard.js and dashboard-guide.js), so the backend host only has to
+ * be changed in DEFAULT_API_BASE / DEFAULT_WS_BASE above. */
+window.NQ_API_BASE = API_BASE;
+window.NQ_WS_BASE = WS_BASE;
+
 function apiBase() { return API_BASE; }
 function wsBase() {
   if (WS_BASE) return WS_BASE;
