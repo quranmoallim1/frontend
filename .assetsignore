@@ -10,4 +10,5 @@
 .assetsignore
 .gitignore
 wrangler.jsonc
+worker.js
 README.md

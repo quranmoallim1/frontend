@@ -1,10 +1,25 @@
 {
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "quranmoallim-frontend",
+  "main": "worker.js",
   "compatibility_date": "2026-12-03",
   "workers_dev": true,
   "assets": {
     "directory": ".",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application"
+  },
+  "triggers": {
+    // Runs the lesson lifecycle every minute. This replaces the per-minute
+    // Vercel cron, which the Hobby plan does not allow.
+    "crons": ["* * * * *"]
+  },
+  "vars": {
+    // Set this to your deployed backend, for example:
+    // https://quranmoallim-backend.vercel.app/api/cron/lesson-lifecycle/
+    "BACKEND_CRON_URL": ""
+  },
+  "observability": {
+    "enabled": true
   }
 }

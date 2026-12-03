@@ -2895,6 +2895,9 @@ function friendlyErr(e){
   if (/bad_time/i.test(msg)) return "Choose a class time at least 30 minutes from now and within the next 400 days.";
   if (/teacher_busy/i.test(msg)) return "That teacher already has a class around this time. Choose another slot.";
   if (/lesson_not_confirmable/i.test(msg)) return "This class request is no longer available for confirmation. Refresh the timetable.";
+  if (/class_not_ended/i.test(msg)) return "You can save the class report once the lesson has started.";
+  if (/progress_report_required/i.test(msg)) return "Enter the class progress report before saving.";
+  if (/homework_required/i.test(msg)) return "Enter the homework assigned to the student before saving.";
   if (/not_open/i.test(msg)) return "This group class is no longer open for joining or leaving.";
   if (/group_full/i.test(msg)) return "This group class has reached its seat limit.";
   if (/student_selection_required/i.test(msg)) return "Choose which child is attending this group class so the correct attendance is recorded.";

@@ -17,12 +17,15 @@ It talks to the Django backend (`noorquran-django-backend/`) for everything.
 
 GitHub repository: <https://github.com/quranmoallim1/frontend>
 
-This is a static-assets Worker, configured in `wrangler.jsonc`:
+This Worker is configured in `wrangler.jsonc`:
 
-- no build step and no Worker script
+- `worker.js` is the Worker script; it serves the static site through the
+  `ASSETS` binding
+- no build step and no framework
 - `assets.directory` is the repository root
 - unknown paths fall back to `index.html` (SPA routing)
 - `_redirects` handles the `/liveclass/*` pages explicitly
+- a Cron Trigger runs the backend lesson lifecycle every minute
 
 ### Automatic deploys with Workers Builds
 
@@ -42,8 +45,33 @@ Every push to `main` then publishes the site. The public URL is
 
 ```bash
 npx wrangler login
+
+# Tell the Worker where the backend lives (edit wrangler.jsonc `vars`
+# or use the dashboard Environment Variables):
+#   BACKEND_CRON_URL=https://<backend-host>/api/cron/lesson-lifecycle/
+
+# Store the same secret that is set on the Vercel backend:
+npx wrangler secret put CRON_SECRET
+
 npx wrangler deploy
 ```
+
+### Lesson lifecycle scheduler
+
+The backend closes/opens classes from `/api/cron/lesson-lifecycle/`. Vercel
+Hobby does not allow a per-minute cron, so this Worker's Cron Trigger calls that
+endpoint every minute instead (`triggers.crons` in `wrangler.jsonc`).
+
+Set both values before deploying:
+
+| Name | Type | Value |
+|------|------|-------|
+| `BACKEND_CRON_URL` | Variable | `https://<backend-host>/api/cron/lesson-lifecycle/` |
+| `CRON_SECRET` | Secret | the same random value as the Vercel `CRON_SECRET` |
+
+If either value is missing, the scheduled run logs a warning and does nothing.
+The site still advances lesson state opportunistically whenever lessons are
+listed or a classroom is joined.
 
 The backend allows `https://*.workers.dev` and `https://*.pages.dev` origins.
 
