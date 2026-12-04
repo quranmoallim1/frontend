@@ -139,11 +139,24 @@ function setMarkLogo(el,url){
   if(!el) return;
   if(!el.dataset.siteDefaultHtml) el.dataset.siteDefaultHtml=el.innerHTML;
   var safe=safeImageUrl(url);
+  el.classList.toggle("has-site-logo",!!safe);
   if(safe){
-    el.innerHTML="<img src='"+esc(safe)+"' alt='Academy logo' style='width:100%;height:100%;object-fit:contain;border-radius:inherit'>";
+    el.innerHTML="<img src='"+esc(safe)+"' alt='Academy logo' style='display:block;width:auto;height:100%;max-width:180px;object-fit:contain;border-radius:0;background:transparent'>";
   }else if(el.dataset.siteDefaultHtml){
     el.innerHTML=el.dataset.siteDefaultHtml;
   }
+}
+function setSiteFavicon(url){
+  var link=document.getElementById("siteFavicon");
+  if(!link){
+    link=document.createElement("link");
+    link.id="siteFavicon";
+    link.rel="icon";
+    document.head.appendChild(link);
+  }
+  var safe=safeImageUrl(url);
+  if(safe) link.href=safe;
+  else link.removeAttribute("href");
 }
 function setAuth(token,user){
   authToken=token||"";
@@ -1063,9 +1076,10 @@ function renderSite(){
     wt.style.display=wt.textContent?"":"none";
   }
   var logoDark=safeImageUrl(st0.logoDarkUrl||st0.logoUrl);
-  var logoLight=safeImageUrl(st0.logoLightUrl||st0.logoUrl);
+  var logoLight=safeImageUrl(st0.logoLightWithTextUrl||st0.logoUrl);
   setMarkLogo(document.querySelector(".brand-mark"),logoDark);
   document.querySelectorAll(".pf-mark, .home-footer-brand > span").forEach(function(mark){ setMarkLogo(mark,logoLight); });
+  setSiteFavicon(st0.faviconUrl);
   var waText=digits?(c.display||c.whatsapp||""):"";
   document.querySelectorAll(".pfContact").forEach(function(el){ el.textContent=waText; });
   document.querySelectorAll(".pf-wa").forEach(function(el){
@@ -2953,14 +2967,15 @@ window.delNews=async function(id){
 var SITE_SETTING_EDITORS={
   identity:{
     title:"Site name & logos",
-    short:"Site name, tagline and dark/light logos.",
-    hint:"The site name updates the header, portal, footer and homepage headings. Use {site} in section text to insert it automatically.",
+    short:"Site name, tagline, logos and favicon.",
+    hint:"The site name updates the header, portal, footer and homepage headings. Logos display without a badge or background; transparent PNG/SVG files work best.",
     source:"site",
     fields:[
       {key:"brand",label:"Site name *",type:"text",max:60,required:true},
       {key:"tagline",label:"Tagline",type:"text",max:120},
       {key:"logoDarkUrl",label:"Dark logo (for light backgrounds)",type:"logo"},
-      {key:"logoLightUrl",label:"Light logo (for dark backgrounds)",type:"logo"},
+      {key:"logoLightWithTextUrl",label:"Light logo (for dark backgrounds)",type:"logo"},
+      {key:"faviconUrl",label:"Favicon",type:"logo"},
       {key:"newsLabel",label:"News ticker label",type:"text",max:40},
       {key:"footerNote",label:"Footer closing line",type:"text",max:120}
     ]
@@ -3080,7 +3095,7 @@ window.pickSiteLogo=function(key,input){
       if(w>max||h>max){ var s=Math.min(max/w,max/h); w=Math.round(w*s); h=Math.round(h*s); }
       var canvas=document.createElement("canvas"); canvas.width=w; canvas.height=h;
       var ctx=canvas.getContext("2d"); ctx.drawImage(img,0,0,w,h);
-      var type=file.type==="image/png"?"image/png":"image/jpeg";
+      var type=file.type==="image/jpeg"?"image/jpeg":"image/png";
       setLogoField(key,canvas.toDataURL(type,0.9));
       toast("Logo ready. Save changes to apply.");
     };
@@ -3126,8 +3141,12 @@ window.saveSiteSettingsModal=async function(){
         if(msg) msg.textContent="Uploading logo...";
         try{
           var uploaded=await rpc("uploadImage",authPayload({image:value}));
-          if(uploaded&&uploaded.url) value=uploaded.url;
-        }catch(e){}
+          if(!uploaded||!uploaded.url) throw new Error("The server did not return an image URL.");
+          value=uploaded.url;
+        }catch(e){
+          if(msg) msg.textContent="Image upload failed: "+friendlyErr(e);
+          return;
+        }
       }
       site[field.key]=value;
     }
