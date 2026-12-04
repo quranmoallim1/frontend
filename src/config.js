@@ -15,8 +15,8 @@
 (function () {
 "use strict";
 
-var DEFAULT_API_BASE = "https://noorquran-flame.vercel.app";
-var DEFAULT_WS_BASE = "wss://noorquran-flame.vercel.app";
+var DEFAULT_API_BASE = "https://backend-design-point2.vercel.app";
+var DEFAULT_WS_BASE = "wss://backend-design-point2.vercel.app";
 var API_BASE = (window.NQ_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, "");
 var WS_BASE = (window.NQ_WS_BASE || DEFAULT_WS_BASE).replace(/\/+$/, "");
 

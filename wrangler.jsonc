@@ -17,7 +17,7 @@
   "vars": {
     // Production backend used by the site (see src/config.js). Change this
     // if you move the backend to a different domain.
-    "BACKEND_CRON_URL": "https://noorquran-flame.vercel.app/api/cron/lesson-lifecycle/"
+    "BACKEND_CRON_URL": "https://backend-design-point2.vercel.app/api/cron/lesson-lifecycle/"
   },
   "observability": {
     "enabled": true

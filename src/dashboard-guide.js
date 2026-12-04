@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var API = (window.NQ_API_BASE || "https://noorquran-flame.vercel.app").replace(/\/+$/, "");
+  var API = (window.NQ_API_BASE || "https://backend-design-point2.vercel.app").replace(/\/+$/, "");
   var roleSteps = {
     admin: [
       ["Start with the overview", "Your Home page shows academy activity and action items that need attention.", "home"],

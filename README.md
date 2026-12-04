@@ -80,7 +80,7 @@ The backend allows `https://*.workers.dev` and `https://*.pages.dev` origins.
 The current defaults point at the existing Vercel backend:
 
 ```text
-Backend:  https://noorquran-flame.vercel.app
+Backend:  https://backend-design-point2.vercel.app
 Frontend: https://noorquran-frontend.safdar-isl08.workers.dev
 ```
 

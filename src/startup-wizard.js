@@ -1,7 +1,7 @@
 /* NoorQuran startup wizard — admin-only, server-persisted draft. */
 (function () {
   "use strict";
-  var API = (window.NQ_API_BASE || "https://noorquran-flame.vercel.app").replace(/\/+$/, "");
+  var API = (window.NQ_API_BASE || "https://backend-design-point2.vercel.app").replace(/\/+$/, "");
   var steps = [
     ["welcome", "Welcome & cleanup"],
     ["identity", "Site identity"],
