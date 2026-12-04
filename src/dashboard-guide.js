@@ -29,6 +29,10 @@
   };
   var state = { role: "", step: 0, steps: [], completed: false, dismissed: false, userKey: "" };
   function token() { try { return localStorage.getItem("nq_token") || ""; } catch (_) { return ""; } }
+  function siteBrand() {
+    try { return String((window.SETTINGS && window.SETTINGS.site && window.SETTINGS.site.brand) || "Noor-E-Quran"); }
+    catch (_) { return "Noor-E-Quran"; }
+  }
   function localKey() { return "nq_dashboard_guide_" + state.userKey; }
   function localState() {
     try { var v = JSON.parse(localStorage.getItem(localKey()) || "{}"); return v || {}; } catch (_) { return {}; }
@@ -50,7 +54,7 @@
     modal.setAttribute("role", "dialog");
     modal.setAttribute("aria-modal", "true");
     modal.setAttribute("aria-labelledby", "nqGuideTitle");
-    modal.innerHTML = '<div class="nq-guide-card"><div class="nq-guide-top"><div><div class="nq-guide-eyebrow">NOOR-E-QURAN • QUICK START</div><h2 id="nqGuideTitle">Your dashboard, in a minute</h2><div id="nqGuideCount" class="nq-guide-count"></div></div><button type="button" class="nq-guide-close" id="nqGuideClose" aria-label="Close guide">×</button></div><div class="nq-guide-progress"><span id="nqGuideProgress"></span></div><div id="nqGuideContent" class="nq-guide-content"></div><div class="nq-guide-actions"><button type="button" class="btn line small" id="nqGuideSkip">Skip for now</button><span class="nq-guide-spacer"></span><button type="button" class="btn line small" id="nqGuideBack">Back</button><button type="button" class="btn green" id="nqGuideNext">Next</button></div><div class="nq-guide-foot">You can replay this guide any time from Quick guide in the dashboard menu.</div></div>';
+    modal.innerHTML = '<div class="nq-guide-card"><div class="nq-guide-top"><div><div class="nq-guide-eyebrow" id="nqGuideEyebrow">QUICK START</div><h2 id="nqGuideTitle">Your dashboard, in a minute</h2><div id="nqGuideCount" class="nq-guide-count"></div></div><button type="button" class="nq-guide-close" id="nqGuideClose" aria-label="Close guide">×</button></div><div class="nq-guide-progress"><span id="nqGuideProgress"></span></div><div id="nqGuideContent" class="nq-guide-content"></div><div class="nq-guide-actions"><button type="button" class="btn line small" id="nqGuideSkip">Skip for now</button><span class="nq-guide-spacer"></span><button type="button" class="btn line small" id="nqGuideBack">Back</button><button type="button" class="btn green" id="nqGuideNext">Next</button></div><div class="nq-guide-foot">You can replay this guide any time from Quick guide in the dashboard menu.</div></div>';
     document.body.appendChild(modal);
     document.getElementById("nqGuideClose").onclick = dismiss;
     document.getElementById("nqGuideSkip").onclick = dismiss;
@@ -60,6 +64,8 @@
   function render() {
     var step = state.steps[state.step], count = state.steps.length;
     if (!step) return;
+    var eyebrow = document.getElementById("nqGuideEyebrow");
+    if (eyebrow) eyebrow.textContent = siteBrand() + " • QUICK START";
     document.getElementById("nqGuideCount").textContent = "Step " + (state.step + 1) + " of " + count;
     document.getElementById("nqGuideProgress").style.width = ((state.step + 1) / count * 100) + "%";
     document.getElementById("nqGuideContent").innerHTML = '<div class="nq-guide-number">' + (state.step + 1) + '</div><div class="nq-guide-copy"><h3>' + escapeHtml(step[0]) + '</h3><p>' + escapeHtml(step[1]) + '</p><button type="button" class="btn line small" id="nqGuideGo">Open this section</button></div>';

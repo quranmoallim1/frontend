@@ -22,11 +22,45 @@ var FALLBACK_TEACHERS=[];
 var FALLBACK_PACKAGES=[];
 var FALLBACK_REVIEWS=[];
 var FALLBACK_SETTINGS={
-  contact:{whatsapp:"",display:"",facebook:"",youtube:"",instagram:""},
+  contact:{whatsapp:"",display:"",facebook:"",youtube:"",instagram:"",tiktok:"",email:"",address:""},
   fees:{admissionFee:10,admissionWaived:true,familyDiscountPct:20,familyDiscountMinKids:3},
   trial:{days:3,confirmHours:24},
   hero:{title:"Learn Quran Online with",highlight:"Experienced Quran Teachers",sub:"1-on-1 live video classes for kids & adults. Noorani Qaida, Nazra, Hifz, Tajweed and Ijazah — with parent reports, attendance and memorization tracking.",badges:["✓ Live Online Lessons","✓ Flexible Scheduling","✓ Parent Progress Updates","✓ Student Attendance Tracking"]},
-  site:{brand:"Noor-E-Quran",tagline:"Learn Quran Online",newsLabel:"✦ Daily Dua",footerNote:"Jazakum Allahu Khairan"},
+  site:{brand:"Noor-E-Quran",tagline:"Learn Quran Online",newsLabel:"✦ Daily Dua",footerNote:"Jazakum Allahu Khairan",logoUrl:"",logoDarkUrl:"",logoLightUrl:""},
+  sections:{
+    about:{
+      eyebrow:"GET TO KNOW US",
+      title:"About {site}",
+      paragraphs:[
+        "{site} is an online Quran academy helping children and adults build a meaningful connection with the Holy Quran. Learn one-to-one with qualified male and female teachers through live, interactive online classes from the comfort of your home.",
+        "From Noorani Qaida and Quran reading to Hifz and Tajweed, our lessons are personal, structured and flexible for families around the world."
+      ],
+      ctaLabel:"Start Your Learning Journey"
+    },
+    facts:{
+      eyebrow:"{site} AT A GLANCE",
+      title:"Facts & Figures",
+      subtitle:"Our learning community, teaching team and global reach."
+    },
+    why:{
+      title:"Why Choose {site}?",
+      subtitle:"A trusted platform for quality Quran education"
+    },
+    parents:{
+      eyebrow:"FAMILY STORIES",
+      title:"What Parents Say",
+      subtitle:"Hear from families about their learning journey with {site}."
+    },
+    community:{
+      eyebrow:"GROW TOGETHER",
+      title:"Become Part of Our Quran Learning Community",
+      subtitle:"Begin a meaningful learning journey with caring teachers, flexible online classes and support for your family.",
+      ctaLabel:"Join {site} \u2192"
+    },
+    footer:{
+      copyright:"\u00a9 {year} {site}. All rights reserved."
+    }
+  },
   kpis:{students:"",teachers:"",rating:"",countries:""}
 };
 var FALLBACK_FAQS=[
@@ -44,9 +78,24 @@ var FALLBACK_STEPS=[
 function mergeSettings(s){
   var d=JSON.parse(JSON.stringify(FALLBACK_SETTINGS));
   if(!s||typeof s!=="object") return d;
-  ["contact","fees","trial","hero","site","kpis"].forEach(function(k){
+  ["contact","fees","trial","hero","kpis"].forEach(function(k){
     if(s[k]&&typeof s[k]==="object") for(var p in s[k]) if(s[k][p]!=null && s[k][p]!=="") d[k][p]=s[k][p];
   });
+  if(s.site&&typeof s.site==="object"){
+    for(var sp2 in s.site) if(s.site[sp2]!=null) d.site[sp2]=s.site[sp2];
+  }
+  if(s.sections&&typeof s.sections==="object"){
+    for(var sk in s.sections){
+      if(!s.sections[sk]||typeof s.sections[sk]!=="object") continue;
+      d.sections[sk]=d.sections[sk]||{};
+      for(var sp in s.sections[sk]){
+        var sv=s.sections[sk][sp];
+        if(sv==null) continue;
+        if(sv instanceof Array){ d.sections[sk][sp]=sv.slice(); }
+        else if(sv!=="") d.sections[sk][sp]=sv;
+      }
+    }
+  }
   var waDigits=String(d.contact.whatsapp||"").replace(/\D/g,"");
   // These are repository/demo placeholders, not verified academy contacts.
   if(waDigits==="923000000000"||waDigits==="923001234567"){
@@ -75,6 +124,26 @@ function safeUrl(u){
     var p=new URL(String(u||""),location.href);
     return (p.protocol==="http:"||p.protocol==="https:")?p.href:"";
   }catch(e){ return ""; }
+}
+function safeImageUrl(u){
+  var raw=String(u||"").trim();
+  if(/^data:image\//i.test(raw)) return raw;
+  return safeUrl(raw);
+}
+function siteBrand(){ return String((SETTINGS.site||{}).brand||"Noor-E-Quran"); }
+function sectionText(text){
+  var year=new Date().getFullYear();
+  return String(text==null?"":text).replace(/\{site\}/g,siteBrand()).replace(/\{year\}/g,String(year));
+}
+function setMarkLogo(el,url){
+  if(!el) return;
+  if(!el.dataset.siteDefaultHtml) el.dataset.siteDefaultHtml=el.innerHTML;
+  var safe=safeImageUrl(url);
+  if(safe){
+    el.innerHTML="<img src='"+esc(safe)+"' alt='Academy logo' style='width:100%;height:100%;object-fit:contain;border-radius:inherit'>";
+  }else if(el.dataset.siteDefaultHtml){
+    el.innerHTML=el.dataset.siteDefaultHtml;
+  }
 }
 function setAuth(token,user){
   authToken=token||"";
@@ -275,7 +344,7 @@ window.switchAdminTab=function(t){
   if(t==="packages"&&isAdmin()){ loadCatalog().then(function(){ renderMgr(); }); }
   if(t==="reviews"&&isAdmin()){ loadCatalog().then(function(){ renderMgr(); }); }
   if(t==="finance"&&isAdmin()){ loadFees(); }
-  if(t==="website"&&isAdmin()){ loadCatalog().then(function(){ renderMgr(); fillSettingsForm(); }); }
+  if(t==="website"&&isAdmin()){ renderSiteSettingsLinks(); loadCatalog().then(function(){ renderMgr(); fillSettingsForm(); }); }
   if(t==="students"&&isAdmin()){ loadStudents(); }
   if(t==="classes"&&isAdmin()){ applyScheduleFormRoleUI(); loadSchedule(); loadAvailability(); }
   if(t==="certificates"&&isAdmin()){ loadAdminCerts(); }
@@ -850,7 +919,7 @@ function renderSite(){
   var htb=$("heroTrialBtn"); if(htb) htb.textContent="Free "+days+"-Day Trial";
   var st0=SETTINGS.site||{};
   var bn=$("brandName"); if(bn&&(st0.brand||"").trim()) bn.textContent=st0.brand;
-  var bt=$("brandTagline"); if(bt&&(st0.tagline||"").trim()) bt.textContent=st0.tagline;
+  var bt=$("brandTagline"); if(bt) bt.textContent=st0.tagline||"";
   var nl=$("newsLabel"); if(nl&&(st0.newsLabel||"").trim()) nl.textContent=st0.newsLabel;
   var fb=$("footBrand"), hfb=$("homeFootBrand");
   if((st0.brand||"").trim()){
@@ -890,6 +959,69 @@ function renderSite(){
   }
   var fn2=$("footNote"); if(fn2) fn2.textContent=st0.footerNote||"";
   try{ if((st0.brand||"").trim()) document.title=st0.brand+((st0.tagline||"").trim()?" — "+st0.tagline:""); }catch(e){}
+  var email=String(contact.email||"").trim();
+  var emailLink=$("topContactEmail"), emailText=$("topContactEmailText");
+  if(emailLink){
+    if(email){
+      emailLink.href="mailto:"+email;
+      emailLink.classList.remove("hidden");
+      if(emailText) emailText.textContent=email;
+    }else{
+      emailLink.classList.add("hidden");
+      emailLink.removeAttribute("href");
+      if(emailText) emailText.textContent="";
+    }
+  }
+  var phoneText="", phoneDigits="";
+  [contact.display, contact.whatsapp].forEach(function(v){
+    if(phoneDigits) return;
+    var t=String(v||"").trim(), d=t.replace(/\D/g,"");
+    if(d && d!=="923000000000" && d!=="923001234567"){ phoneText=t; phoneDigits=d; }
+  });
+  var phoneLink=$("topContactPhone"), phoneLabel=$("topContactPhoneText");
+  if(phoneLink){
+    if(phoneDigits){
+      phoneLink.href="tel:"+phoneDigits;
+      phoneLink.classList.remove("hidden");
+      if(phoneLabel) phoneLabel.textContent=phoneText;
+    }else{
+      phoneLink.classList.add("hidden");
+      phoneLink.removeAttribute("href");
+      if(phoneLabel) phoneLabel.textContent="";
+    }
+  }
+  var sections=SETTINGS.sections||{};
+  function setSection(id,value,asHtml){
+    var el=$(id); if(!el) return;
+    var text=sectionText(value);
+    if(asHtml) el.innerHTML=esc(text).replace(/\n/g,"<br>");
+    else el.textContent=text;
+  }
+  var about=sections.about||{}, facts=sections.facts||{}, why=sections.why||{}, parents=sections.parents||{}, community=sections.community||{}, footer=sections.footer||{};
+  setSection("homeAboutEyebrow",about.eyebrow);
+  setSection("home-about-title",about.title);
+  var aboutBody=$("homeAboutBody");
+  if(aboutBody){
+    var paras=about.paragraphs instanceof Array?about.paragraphs:[];
+    aboutBody.innerHTML=paras.map(function(p){ return "<p>"+esc(sectionText(p))+"</p>"; }).join("");
+  }
+  setSection("homeAboutCta",about.ctaLabel);
+  setSection("homeFactsEyebrow",facts.eyebrow);
+  setSection("home-facts-title",facts.title);
+  setSection("homeFactsSubtitle",facts.subtitle);
+  setSection("homeWhyTitle",why.title,true);
+  setSection("homeWhySubtitle",why.subtitle);
+  setSection("homeParentsEyebrow",parents.eyebrow);
+  setSection("homeParentsTitle",parents.title);
+  setSection("homeParentsSubtitle",parents.subtitle);
+  setSection("homeCommunityEyebrow",community.eyebrow);
+  setSection("homeCommunityTitle",community.title);
+  setSection("homeCommunitySubtitle",community.subtitle);
+  setSection("homeCommunityCta",community.ctaLabel);
+  var copyEl=$("homeFootCopyright");
+  if(copyEl) copyEl.textContent=sectionText(footer.copyright||"\u00a9 {year} {site}. All rights reserved.");
+  var legalIntro=$("legalBrandIntro");
+  if(legalIntro) legalIntro.textContent=siteBrand()+" provides live online Quran tutoring.";
   var kr=$("kpiRow");
   if(kr){
     var kv=[{v:KPIS.students,l:"Students worldwide"},{v:KPIS.teachers,l:"Certified teachers"},{v:KPIS.rating?KPIS.rating+"★":"",l:"Parent rating"},{v:KPIS.countries,l:"Countries served"}].filter(function(k){return String(k.v||"").trim()!=="";});
@@ -930,12 +1062,10 @@ function renderSite(){
     ].filter(Boolean).join(" • ");
     wt.style.display=wt.textContent?"":"none";
   }
-  var logo=safeUrl((SETTINGS.site||{}).logoUrl);
-  if(logo){
-    document.querySelectorAll(".pf-mark, .home-footer-brand > span").forEach(function(mark){
-      mark.innerHTML="<img src='"+esc(logo)+"' alt='Academy logo' style='width:100%;height:100%;object-fit:contain;border-radius:inherit'>";
-    });
-  }
+  var logoDark=safeImageUrl(st0.logoDarkUrl||st0.logoUrl);
+  var logoLight=safeImageUrl(st0.logoLightUrl||st0.logoUrl);
+  setMarkLogo(document.querySelector(".brand-mark"),logoDark);
+  document.querySelectorAll(".pf-mark, .home-footer-brand > span").forEach(function(mark){ setMarkLogo(mark,logoLight); });
   var waText=digits?(c.display||c.whatsapp||""):"";
   document.querySelectorAll(".pfContact").forEach(function(el){ el.textContent=waText; });
   document.querySelectorAll(".pf-wa").forEach(function(el){
@@ -2819,10 +2949,216 @@ window.delNews=async function(id){
   try{ await rpc("deleteNews",authPayload({id:id})); await loadCatalog(); toast("News deleted."); }catch(e){ toast("Error: "+e.message); }
 };
 /* ----- website content: settings + legal pages ----- */
+/* ----- website settings: modal-based homepage sections ----- */
+var SITE_SETTING_EDITORS={
+  identity:{
+    title:"Site name & logos",
+    short:"Site name, tagline and dark/light logos.",
+    hint:"The site name updates the header, portal, footer and homepage headings. Use {site} in section text to insert it automatically.",
+    source:"site",
+    fields:[
+      {key:"brand",label:"Site name *",type:"text",max:60,required:true},
+      {key:"tagline",label:"Tagline",type:"text",max:120},
+      {key:"logoDarkUrl",label:"Dark logo (for light backgrounds)",type:"logo"},
+      {key:"logoLightUrl",label:"Light logo (for dark backgrounds)",type:"logo"},
+      {key:"newsLabel",label:"News ticker label",type:"text",max:40},
+      {key:"footerNote",label:"Footer closing line",type:"text",max:120}
+    ]
+  },
+  about:{
+    title:"About section",
+    short:"Heading, paragraphs and button label.",
+    hint:"The \u201cGet to know us\u201d block on the homepage. Put one paragraph per line. Use {site} to insert the site name.",
+    source:"section",
+    fields:[
+      {key:"eyebrow",label:"Eyebrow text",type:"text",max:80},
+      {key:"title",label:"Heading",type:"text",max:120},
+      {key:"paragraphs",label:"Paragraphs (one per line)",type:"textarea",rows:6,max:4000},
+      {key:"ctaLabel",label:"Button label",type:"text",max:80}
+    ]
+  },
+  facts:{
+    title:"Facts & Figures section",
+    short:"Eyebrow, heading and subtitle above the stats.",
+    hint:"The \u201cAt a glance\u201d heading above the KPI cards. Use {site} to insert the site name.",
+    source:"section",
+    fields:[
+      {key:"eyebrow",label:"Eyebrow text",type:"text",max:80},
+      {key:"title",label:"Heading",type:"text",max:120},
+      {key:"subtitle",label:"Subtitle",type:"text",max:300}
+    ]
+  },
+  why:{
+    title:"Why Choose section",
+    short:"Heading and subtitle for the benefits row.",
+    hint:"The benefits section heading. Use {site} to insert the site name. A new line becomes a line break.",
+    source:"section",
+    fields:[
+      {key:"title",label:"Heading",type:"textarea",rows:2,max:120},
+      {key:"subtitle",label:"Subtitle",type:"text",max:300}
+    ]
+  },
+  parents:{
+    title:"What Parents Say section",
+    short:"Eyebrow, heading and subtitle for testimonials.",
+    hint:"The testimonial section heading. Use {site} to insert the site name.",
+    source:"section",
+    fields:[
+      {key:"eyebrow",label:"Eyebrow text",type:"text",max:80},
+      {key:"title",label:"Heading",type:"text",max:120},
+      {key:"subtitle",label:"Subtitle",type:"text",max:300}
+    ]
+  },
+  community:{
+    title:"Community / Join section",
+    short:"Heading, subtitle and join button label.",
+    hint:"The \u201cGrow together\u201d call-to-action block. Use {site} to insert the site name.",
+    source:"section",
+    fields:[
+      {key:"eyebrow",label:"Eyebrow text",type:"text",max:80},
+      {key:"title",label:"Heading",type:"text",max:160},
+      {key:"subtitle",label:"Subtitle",type:"text",max:400},
+      {key:"ctaLabel",label:"Button label",type:"text",max:80}
+    ]
+  },
+  footer:{
+    title:"Footer copyright",
+    short:"Copyright line with dynamic year/site name.",
+    hint:"The copyright line at the bottom of the homepage. Use {year} and {site} placeholders.",
+    source:"section",
+    fields:[
+      {key:"copyright",label:"Copyright text",type:"text",max:120}
+    ]
+  }
+};
+function siteSettingsLinksHTML(){
+  var order=["identity","about","facts","why","parents","community","footer"];
+  return order.map(function(key){
+    var ed=SITE_SETTING_EDITORS[key];
+    return "<a href='javascript:void(0)' class='site-settings-link' onclick=\"openSiteSettingsModal('"+key+"')\"><span><b>"+esc(ed.title)+"</b><small>"+esc(ed.short||"")+"</small></span><span class='site-settings-link-action'>Edit &rarr;</span></a>";
+  }).join("");
+}
+window.renderSiteSettingsLinks=function(){
+  var html=siteSettingsLinksHTML();
+  document.querySelectorAll("[data-site-settings-links]").forEach(function(el){ el.innerHTML=html; });
+};
+function siteFieldHTML(field,value){
+  var id="siteEdit_"+field.key;
+  var v=value==null?"":value;
+  if(field.type==="textarea"){
+    var text=v instanceof Array?v.join("\n"):v;
+    return "<div style='margin-bottom:10px'><label class='f' for='"+id+"'>"+esc(field.label)+"</label><textarea id='"+id+"' rows='"+(field.rows||4)+"' maxlength='"+(field.max||2000)+"'>"+esc(text)+"</textarea></div>";
+  }
+  if(field.type==="logo"){
+    var safe=safeImageUrl(v);
+    return "<div style='margin-bottom:10px'><label class='f' for='"+id+"'>"+esc(field.label)+"</label>"
+      +"<input id='"+id+"' type='text' value='"+esc(v)+"' placeholder='Paste an image URL or choose a file'>"
+      +"<div style='display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap'><input type='file' accept='image/*' onchange=\"pickSiteLogo('"+field.key+"',this)\"><span class='muted' style='font-size:11px'>PNG/JPG/SVG/WebP</span></div>"
+      +(safe?"<div style='margin-top:6px'><img class='site-settings-logo-preview' src='"+esc(safe)+"' alt='Logo preview'></div>":"")
+      +"</div>";
+  }
+  return "<div style='margin-bottom:10px'><label class='f' for='"+id+"'>"+esc(field.label)+"</label><input id='"+id+"' type='text' value='"+esc(v)+"' maxlength='"+(field.max||120)+"'></div>";
+}
+function setLogoField(key,data){
+  var field=$("siteEdit_"+key); if(!field) return;
+  field.value=data;
+  var wrap=field.parentNode;
+  if(!wrap) return;
+  var pv=wrap.querySelector(".site-settings-logo-preview");
+  if(!pv){ pv=document.createElement("img"); pv.className="site-settings-logo-preview"; pv.alt="Logo preview"; wrap.appendChild(pv); }
+  pv.src=data;
+}
+window.pickSiteLogo=function(key,input){
+  var file=input&&input.files&&input.files[0]; if(!file) return;
+  if(!/^image\//.test(file.type)){ toast("Please choose an image file."); return; }
+  var reader=new FileReader();
+  reader.onload=function(){
+    if(file.type==="image/svg+xml"){ setLogoField(key,reader.result); toast("Logo ready. Save changes to apply."); return; }
+    var img=new Image();
+    img.onload=function(){
+      var max=512, w=img.width||max, h=img.height||max;
+      if(w>max||h>max){ var s=Math.min(max/w,max/h); w=Math.round(w*s); h=Math.round(h*s); }
+      var canvas=document.createElement("canvas"); canvas.width=w; canvas.height=h;
+      var ctx=canvas.getContext("2d"); ctx.drawImage(img,0,0,w,h);
+      var type=file.type==="image/png"?"image/png":"image/jpeg";
+      setLogoField(key,canvas.toDataURL(type,0.9));
+      toast("Logo ready. Save changes to apply.");
+    };
+    img.onerror=function(){ setLogoField(key,reader.result); toast("Logo ready. Save changes to apply."); };
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+};
+window.openSiteSettingsModal=function(key){
+  var ed=SITE_SETTING_EDITORS[key]; if(!ed) return;
+  var ov=$("siteSettingsModal"); if(!ov) return;
+  var source=ed.source==="site"?(SETTINGS.site||{}):((SETTINGS.sections||{})[key]||{});
+  var title=$("siteSettingsModalTitle"); if(title) title.textContent=ed.title;
+  var hint=$("siteSettingsModalHint"); if(hint) hint.textContent=ed.hint||"";
+  var body=$("siteSettingsModalBody");
+  if(body) body.innerHTML=ed.fields.map(function(field){ return siteFieldHTML(field,source[field.key]); }).join("");
+  var msg=$("siteSettingsModalMsg"); if(msg) msg.textContent="";
+  ov.dataset.editorKey=key;
+  ov.classList.remove("hidden");
+  var first=body&&body.querySelector("input,textarea,select"); if(first) setTimeout(function(){try{first.focus();}catch(e){}},0);
+};
+window.closeSiteSettingsModal=function(){
+  var ov=$("siteSettingsModal"); if(ov) ov.classList.add("hidden");
+};
+window.saveSiteSettingsModal=async function(){
+  var ov=$("siteSettingsModal"); if(!ov) return;
+  var key=ov.dataset.editorKey;
+  var ed=SITE_SETTING_EDITORS[key]; if(!ed){ closeSiteSettingsModal(); return; }
+  var msg=$("siteSettingsModalMsg"), btn=$("siteSettingsModalSave");
+  function get(field){
+    var el=$("siteEdit_"+field.key); if(!el) return "";
+    if(field.type==="textarea"&&field.key==="paragraphs"){
+      return el.value.split(/\n/).map(function(s){return s.trim();}).filter(Boolean);
+    }
+    return el.value.trim();
+  }
+  var payload={};
+  if(ed.source==="site"){
+    var site={};
+    for(var fi=0; fi<ed.fields.length; fi++){
+      var field=ed.fields[fi], value=get(field);
+      if(field.type==="logo" && /^data:image\//i.test(value)){
+        if(msg) msg.textContent="Uploading logo...";
+        try{
+          var uploaded=await rpc("uploadImage",authPayload({image:value}));
+          if(uploaded&&uploaded.url) value=uploaded.url;
+        }catch(e){}
+      }
+      site[field.key]=value;
+    }
+    if(!site.brand){ if(msg) msg.textContent="Site name is required."; return; }
+    payload.site=site;
+  }else{
+    var section={};
+    ed.fields.forEach(function(field){ section[field.key]=get(field); });
+    payload.sections={};
+    payload.sections[key]=section;
+  }
+  if(msg) msg.textContent="Saving...";
+  if(btn) btn.disabled=true;
+  try{
+    var r=await rpc("saveSettings",authPayload(payload));
+    if(r&&r.settings) SETTINGS=mergeSettings(r.settings);
+    renderStatic();
+    if(typeof renderMgr==="function") renderMgr();
+    if(typeof fillSettingsForm==="function") fillSettingsForm();
+    closeSiteSettingsModal();
+    toast("Site settings saved.");
+  }catch(e){
+    if(msg) msg.textContent=friendlyErr(e);
+  }finally{
+    if(btn) btn.disabled=false;
+  }
+};
 window.fillSettingsForm=function(){
   var c=SETTINGS.contact||{}, f=SETTINGS.fees||{}, t=SETTINGS.trial||{}, h=SETTINGS.hero||{}, k=SETTINGS.kpis||{}, st=SETTINGS.site||{};
   function set(id,v){ var el=$(id); if(el) el.value=v; }
-  set("wsWa",c.whatsapp||""); set("wsWaDisplay",c.display||""); set("wsFb",c.facebook||""); set("wsYt",c.youtube||""); set("wsIg",c.instagram||"");
+  set("wsWa",c.whatsapp||""); set("wsWaDisplay",c.display||""); set("wsFb",c.facebook||""); set("wsYt",c.youtube||""); set("wsIg",c.instagram||""); set("wsTt",c.tiktok||""); set("wsEmail",c.email||""); set("wsAddress",c.address||"");
   set("wsBrand",st.brand||""); set("wsTagline",st.tagline||""); set("wsNewsLabel",st.newsLabel||""); set("wsFooterNote",st.footerNote||"");
   set("wsHeroTitle",h.title||""); set("wsHeroHl",h.highlight||""); set("wsHeroSub",h.sub||"");
   var bg=$("wsBadges"); if(bg) bg.value=(h.badges||[]).join("\n");
@@ -2845,6 +3181,35 @@ window.fillPageForm=function(){
   if($("pgBody")) $("pgBody").value=p?(p.body||""):"";
   var m=$("pgMsg"); if(m) m.textContent=p&&p.custom?"Edited by admin — live on the Legal page.":"Default text — save to customize.";
 };
+window.saveContactUI=async function(){
+  var m=$("wsMsg");
+  var contact={
+    whatsapp:$("wsWa").value.trim(),
+    display:$("wsWaDisplay").value.trim(),
+    facebook:$("wsFb").value.trim(),
+    youtube:$("wsYt").value.trim(),
+    instagram:$("wsIg").value.trim(),
+    tiktok:$("wsTt").value.trim(),
+    email:$("wsEmail").value.trim(),
+    address:$("wsAddress").value.trim()
+  };
+  if(!contact.whatsapp){ if(m) m.textContent="WhatsApp number is required."; return; }
+  if(contact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)){
+    if(m) m.textContent="Enter a valid contact email."; return;
+  }
+  if(m) m.textContent="Saving...";
+  try{
+    var r=await rpc("saveSettings",authPayload({contact:contact}));
+    SETTINGS=mergeSettings(r.settings);
+    renderStatic();
+    if(typeof renderMgr==="function") renderMgr();
+    fillSettingsForm();
+    if(m) m.textContent="Saved - contact details updated.";
+    toast("Contact details saved.");
+  }catch(e){
+    if(m) m.textContent=friendlyErr(e);
+  }
+};
 window.saveSettingsUI=async function(){
   var m=$("wsMsg")||$("wsMsgBrand"), m2=$("wsMsgBrand");
   if(m) m.textContent="Saving..."; if(m2&&m2!==m) m2.textContent="Saving...";
@@ -2852,7 +3217,7 @@ window.saveSettingsUI=async function(){
   var site={brand:$("wsBrand").value.trim(),tagline:$("wsTagline").value.trim(),newsLabel:$("wsNewsLabel").value.trim(),footerNote:$("wsFooterNote").value.trim()};
   if(!site.brand){ if(m) m.textContent="Site name required."; if(m2&&m2!==m) m2.textContent="Site name required."; return; }
   var payload=authPayload({
-    contact:{whatsapp:$("wsWa").value.trim(),display:$("wsWaDisplay").value.trim(),facebook:$("wsFb").value.trim(),youtube:$("wsYt").value.trim(),instagram:$("wsIg").value.trim()},
+    contact:{whatsapp:$("wsWa").value.trim(),display:$("wsWaDisplay").value.trim(),facebook:$("wsFb").value.trim(),youtube:$("wsYt").value.trim(),instagram:$("wsIg").value.trim(),tiktok:$("wsTt").value.trim(),email:$("wsEmail").value.trim(),address:$("wsAddress").value.trim()},
     site:site,
     fees:{admissionFee:+$("wsAdmFee").value||0,admissionWaived:!!($("wsAdmWaived")&&$("wsAdmWaived").checked),familyDiscountPct:+$("wsDiscPct").value||0,familyDiscountMinKids:+$("wsDiscKids").value||3},
     trial:{days:+$("wsTrialDays").value||3,confirmHours:+$("wsTrialHours").value||24},
@@ -5938,7 +6303,7 @@ window.viewCertUI=function(code){
   rpc("verifyCertificate",{code:String(code||"")}).then(function(r){
     if(!r||!r.valid||!r.certificate){ host.close(); toast("Certificate could not be verified."); return; }
     var c=r.certificate;
-    var html="<!doctype html><html><head><meta charset='utf-8'><title>Noor-E-Quran Certificate</title><style>body{font-family:Georgia,serif;background:#f4f1e9;padding:32px;color:#20251f}.paper{max-width:900px;margin:20px auto;background:#fffdf7;border:12px double #a58a50;padding:56px;text-align:center;min-height:520px;box-sizing:border-box}.brand{letter-spacing:5px;color:#8a713c;font:bold 17px Arial}.title{font-size:38px;margin:38px 0 18px;color:#263d31}.name{font-size:34px;border-bottom:1px solid #a58a50;display:inline-block;padding:8px 35px;margin:18px}.course{font-size:22px;margin:22px}.meta{margin-top:50px;color:#555}.code{font:13px Arial;color:#777;margin-top:25px}.print{display:block;margin:15px auto;padding:12px 20px;background:#263d31;color:white;border:0;border-radius:6px;cursor:pointer}@media print{body{background:white;padding:0}.paper{margin:0;max-width:none;min-height:95vh}.print{display:none}}</style></head><body><button class='print' onclick='window.print()'>Print / Save as PDF</button><main class='paper'><div class='brand'>NOOR-E-QURAN</div><h1 class='title'>Certificate of Completion</h1><p>This certificate is proudly presented to</p><div class='name'>"+esc(c.studentName)+"</div><p>for successfully completing the course</p><div class='course'>"+esc(c.course)+"</div><div class='meta'>"+(c.teacher?"Teacher: "+esc(c.teacher):"")+"<br>"+(c.ts?new Date(c.ts).toLocaleDateString():"")+"</div><div class='code'>Certificate ID: "+esc(c.code)+"</div></main></body></html>";
+    var html="<!doctype html><html><head><meta charset='utf-8'><title>"+esc(siteBrand())+" Certificate</title><style>body{font-family:Georgia,serif;background:#f4f1e9;padding:32px;color:#20251f}.paper{max-width:900px;margin:20px auto;background:#fffdf7;border:12px double #a58a50;padding:56px;text-align:center;min-height:520px;box-sizing:border-box}.brand{letter-spacing:5px;color:#8a713c;font:bold 17px Arial}.title{font-size:38px;margin:38px 0 18px;color:#263d31}.name{font-size:34px;border-bottom:1px solid #a58a50;display:inline-block;padding:8px 35px;margin:18px}.course{font-size:22px;margin:22px}.meta{margin-top:50px;color:#555}.code{font:13px Arial;color:#777;margin-top:25px}.print{display:block;margin:15px auto;padding:12px 20px;background:#263d31;color:white;border:0;border-radius:6px;cursor:pointer}@media print{body{background:white;padding:0}.paper{margin:0;max-width:none;min-height:95vh}.print{display:none}}</style></head><body><button class='print' onclick='window.print()'>Print / Save as PDF</button><main class='paper'><div class='brand'>"+esc(String(siteBrand()).toUpperCase())+"</div><h1 class='title'>Certificate of Completion</h1><p>This certificate is proudly presented to</p><div class='name'>"+esc(c.studentName)+"</div><p>for successfully completing the course</p><div class='course'>"+esc(c.course)+"</div><div class='meta'>"+(c.teacher?"Teacher: "+esc(c.teacher):"")+"<br>"+(c.ts?new Date(c.ts).toLocaleDateString():"")+"</div><div class='code'>Certificate ID: "+esc(c.code)+"</div></main></body></html>";
     host.document.open(); host.document.write(html); host.document.close();
   }).catch(function(){ host.close(); toast("Unable to load certificate."); });
 };
@@ -5960,6 +6325,7 @@ window.verifyCertUI=async function(){
 /* ---------- boot ---------- */
 function boot(){
   try{ renderStatic(); }catch(e){ console.warn("renderStatic failed",e); }
+  try{ renderSiteSettingsLinks(); }catch(e){ console.warn("site settings links failed",e); }
   try{ initMarquees(); }catch(e){ console.warn("marquees failed",e); }
   try{ initBoard(); }catch(e){ console.warn("board failed",e); }
   try{ initBookPointer(); }catch(e){ console.warn("pointer failed",e); }

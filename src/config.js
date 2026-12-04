@@ -175,6 +175,7 @@ var RPC = {
   /* ---- site content ---- */
   getContent: function (o) { return get("/api/content/", o); },
   saveSettings: function (o) { return put("/api/settings/", o); },
+  uploadImage: function (o) { return post("/api/upload-image/", o); },
   listTeachers: function (o) {
     return wrap("teachers", get("/api/teachers/", o));
   },

@@ -16,7 +16,14 @@
     <div class="langbar">
       <div class="langbar-in">
         <div class="top-contact-group">
-          <span class="top-contact">Noor-E-Quran · Online Quran Learning</span>
+          <a class="top-contact hidden" id="topContactEmail" href="javascript:void(0)" aria-label="Email us">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+            <span id="topContactEmailText"></span>
+          </a>
+          <a class="top-contact hidden" id="topContactPhone" href="javascript:void(0)" aria-label="Call us">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <span id="topContactPhoneText"></span>
+          </a>
         </div>
         <div class="lang-wrap">
           <button class="lang-btn" id="langBtn" onclick="toggleLangMenu(event)" title="Language" aria-haspopup="true" aria-expanded="false"><svg class="lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span id="langLabel">EN</span></button>
@@ -28,7 +35,7 @@
       </div>
     </div>
     <div class="topbar-in">
-      <div class="brand" onclick="showView('home')" title="Go to website homepage" role="link" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('home')}"><div class="brand-mark">۞</div><div><span id="brandName">Noor-E-Quran</span><small id="brandTagline">Learn Quran Online</small></div></div>
+      <div class="brand" onclick="showView('home')" title="Go to website homepage" role="link" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('home')}"><div class="brand-mark" data-brand-mark="1">۞</div><div><span id="brandName">Noor-E-Quran</span><small id="brandTagline">Learn Quran Online</small></div></div>
       <nav class="mainnav" id="mainNav">
         <button data-view="classroom">Classroom</button>
         <button data-view="register">Register</button>
@@ -90,13 +97,13 @@
       </div>
       <div class="home-hero-photo"><img class="hero-photo" src="assets/img/hero-online-teaching.jpg" alt="Pakistani Muslim female Quran teacher teaching a young boy through a live online class" fetchpriority="high"></div>
     </div>
-      <div class="home-facts-about"><section class="home-facts-section" aria-labelledby="home-facts-title"><div class="home-facts-heading"><span>NOOR-E-QURAN AT A GLANCE</span><h2 id="home-facts-title">Facts &amp; Figures</h2><p>Our learning community, teaching team and global reach.</p></div><div class="home-kpis" id="kpiRow"></div></section><section class="home-about-inline" id="home-about-inline" aria-labelledby="home-about-title"><span class="home-about-eyebrow">GET TO KNOW US</span><h2 id="home-about-title">About Noor-E-Quran</h2><p>Noor-E-Quran is an online Quran academy helping children and adults build a meaningful connection with the Holy Quran. Learn one-to-one with qualified male and female teachers through live, interactive online classes from the comfort of your home.</p><p>From Noorani Qaida and Quran reading to Hifz and Tajweed, our lessons are personal, structured and flexible for families around the world.</p><button class="btn green" onclick="openTrialPopup()">Start Your Learning Journey</button></section></div>
+      <div class="home-facts-about"><section class="home-facts-section" aria-labelledby="home-facts-title"><div class="home-facts-heading"><span id="homeFactsEyebrow">NOOR-E-QURAN AT A GLANCE</span><h2 id="home-facts-title">Facts &amp; Figures</h2><p id="homeFactsSubtitle">Our learning community, teaching team and global reach.</p></div><div class="home-kpis" id="kpiRow"></div></section><section class="home-about-inline" id="home-about-inline" aria-labelledby="home-about-title"><span class="home-about-eyebrow" id="homeAboutEyebrow">GET TO KNOW US</span><h2 id="home-about-title">About Noor-E-Quran</h2><div id="homeAboutBody"><p>Noor-E-Quran is an online Quran academy helping children and adults build a meaningful connection with the Holy Quran. Learn one-to-one with qualified male and female teachers through live, interactive online classes from the comfort of your home.</p><p>From Noorani Qaida and Quran reading to Hifz and Tajweed, our lessons are personal, structured and flexible for families around the world.</p></div><button class="btn green" id="homeAboutCta" onclick="openTrialPopup()">Start Your Learning Journey</button></section></div>
     <section class="home-courses-block" aria-labelledby="home-course-title">
       <div class="home-ribbon" id="home-course-title">✧ &nbsp;Our Quran Courses&nbsp; ✧</div>
       <div class="home-course-grid" id="courseGrid"></div>
     </section>
     <section class="home-why-row" id="home-why">
-      <div class="home-why-intro"><h2>Why Choose<br>Noor-E-Quran?</h2><p>A trusted platform for quality Quran education</p></div>
+      <div class="home-why-intro"><h2 id="homeWhyTitle">Why Choose<br>Noor-E-Quran?</h2><p id="homeWhySubtitle">A trusted platform for quality Quran education</p></div>
       <div class="home-benefit"><span>📖</span><b>Expert &amp; Certified<br>Teachers</b></div><div class="home-benefit"><span>👨‍👩‍👧</span><b>Personalized<br>Learning</b></div><div class="home-benefit"><span>📈</span><b>Progress Tracking<br>for Parents</b></div><div class="home-benefit"><span>🎧</span><b>24/7 Support</b></div>
       <div class="home-trial-banner"><div><h2>Free 3-Day Trial</h2><p>Start your learning journey today!</p><button onclick="openTrialPopup()">Register Now&nbsp; ➜</button></div></div>
     </section>
@@ -105,12 +112,12 @@
       <div class="home-teachers-panel" id="sec-teachers"><div class="home-teacher-grid" id="teacherGrid"></div></div>
     </section>
     <section class="home-parent-section" id="home-testimonial">
-      <div class="home-parent-heading"><div><span>FAMILY STORIES</span><h2>What Parents Say</h2><p>Hear from families about their learning journey with Noor-E-Quran.</p></div><div class="home-review-controls"><button type="button" onclick="changeParentReview(-1)" aria-label="Previous parent review">‹</button><button type="button" onclick="changeParentReview(1)" aria-label="Next parent review">›</button></div></div>
+      <div class="home-parent-heading"><div><span id="homeParentsEyebrow">FAMILY STORIES</span><h2 id="homeParentsTitle">What Parents Say</h2><p id="homeParentsSubtitle">Hear from families about their learning journey with Noor-E-Quran.</p></div><div class="home-review-controls"><button type="button" onclick="changeParentReview(-1)" aria-label="Previous parent review">‹</button><button type="button" onclick="changeParentReview(1)" aria-label="Next parent review">›</button></div></div>
       <div class="home-parent-carousel"><div id="parentReviewSlide" class="home-parent-slide" aria-live="polite"></div><div id="parentReviewDots" class="home-parent-dots"></div></div>
     </section>
     <section class="home-community-section">
       <div class="home-community-pattern" aria-hidden="true">۞</div>
-      <div class="home-community-copy"><span>GROW TOGETHER</span><h2>Become Part of Our Quran Learning Community</h2><p>Begin a meaningful learning journey with caring teachers, flexible online classes and support for your family.</p><button onclick="showView('register')">Join Noor-E-Quran&nbsp; →</button></div>
+      <div class="home-community-copy"><span id="homeCommunityEyebrow">GROW TOGETHER</span><h2 id="homeCommunityTitle">Become Part of Our Quran Learning Community</h2><p id="homeCommunitySubtitle">Begin a meaningful learning journey with caring teachers, flexible online classes and support for your family.</p><button id="homeCommunityCta" onclick="showView('register')">Join Noor-E-Quran&nbsp; →</button></div>
       <div class="home-community-art"><img src="https://images.unsplash.com/photo-1609599006353-e629aaabfeae?w=720&auto=format&fit=crop" alt="Open Quran resting on a wooden stand" loading="lazy"></div>
     </section>
     <section class="home-lower-sections">
@@ -353,7 +360,8 @@
         </div>
         <div id="siteSettingsWrap" style="margin-top:12px;border:1px dashed var(--line);border-radius:12px;padding:10px">
           <h4 style="margin:0">Site settings</h4>
-          <p class="muted" style="font-size:12px;margin:4px 0 0">More settings coming soon.</p>
+          <p class="muted" style="font-size:12px;margin:4px 0 0">Choose a section to edit it in a popup.</p>
+          <div class="site-settings-links" data-site-settings-links></div>
         </div>
       </div>
       <div id="adminUsersWrap" class="hidden" style="margin-top:12px">
@@ -731,12 +739,19 @@
     <div id="atab-materials" class="dash-pane hidden"></div>
     <div id="atab-feedback" class="dash-pane hidden"></div>
     <div id="atab-website" class="dash-pane hidden">
+      <div class="card" id="cardSiteSections" style="margin-top:12px">
+        <h3 style="margin:0">Homepage Sections</h3>
+        <p class="muted" style="font-size:12px;margin:4px 0 0">Edit the public homepage text, site name and logos. Each link opens an editor popup.</p>
+        <div class="site-settings-links" data-site-settings-links></div>
+      </div>
       <div class="card" id="cardSiteContact" style="margin-top:12px">
         <h3 style="margin:0">Contact &amp; Social</h3>
         <p class="muted" style="font-size:12px;margin:4px 0 0">WhatsApp number (with country code) + display text + social links. Empty social = "coming soon" note.</p>
         <div class="row2"><div><label class="f">WhatsApp number *</label><input id="wsWa" placeholder="Enter verified number with country code"></div><div><label class="f">Display text</label><input id="wsWaDisplay" placeholder="Display number (optional)"></div></div>
         <div class="row2"><div><label class="f">Facebook URL</label><input id="wsFb" placeholder="https://facebook.com/..."></div><div><label class="f">YouTube URL</label><input id="wsYt" placeholder="https://youtube.com/..."></div></div>
-        <div><label class="f">Instagram URL</label><input id="wsIg" placeholder="https://instagram.com/..."></div>
+        <div class="row2"><div><label class="f">Instagram URL</label><input id="wsIg" placeholder="https://instagram.com/..."></div><div><label class="f">TikTok URL</label><input id="wsTt" placeholder="https://tiktok.com/@..."></div></div>
+        <div class="row2"><div><label class="f">Contact email</label><input id="wsEmail" type="email" placeholder="name@example.com"></div><div><label class="f">Address</label><input id="wsAddress" placeholder="City, country"></div></div>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button class="btn green small" onclick="saveContactUI()">Save contact</button><span id="wsMsg" class="muted"></span></div>
       </div>
       <div class="card" id="cardSiteBrand" style="margin-top:12px">
         <h3 style="margin:0">Site Identity</h3>
@@ -850,7 +865,7 @@
   <!-- LEGAL -->
   <section id="view-legal" class="hidden">
     <div class="card" id="legalTerms"><h2 style="margin-top:0">Terms &amp; Conditions</h2>
-      <p class="muted">Noor-E-Quran provides live online Quran tutoring.</p>
+      <p class="muted" id="legalBrandIntro">Noor-E-Quran provides live online Quran tutoring.</p>
       <ul style="font-size:14px;line-height:1.8">
         <li>Classes are 1-on-1 or small groups at mutually agreed times. Reschedule at least 6 hours ahead from your portal.</li>
         <li>Parents/students join with their Room ID; sharing it with outsiders is not allowed.</li>
@@ -1082,7 +1097,7 @@
     </div></div>
     <div class="home-footer-tag">Spreading the Light of Quran<br>Across the World</div>
   </div>
-  <div class="home-footer-bottom"><span>© <span id="homeFootYear">2026</span> Noor-E-Quran. All rights reserved.</span><span><a href="javascript:void(0)" onclick="showView('legal')">Privacy Policy</a>　|　<a href="javascript:void(0)" onclick="showView('legal')">Terms &amp; Conditions</a></span></div>
+  <div class="home-footer-bottom"><span id="homeFootCopyright">© <span id="homeFootYear">2026</span> Noor-E-Quran. All rights reserved.</span><span><a href="javascript:void(0)" onclick="showView('legal')">Privacy Policy</a>　|　<a href="javascript:void(0)" onclick="showView('legal')">Terms &amp; Conditions</a></span></div>
 </footer>
 <footer class="site-footer">
   <div class="foot-in">
@@ -1259,11 +1274,28 @@
   </aside>
 </div>
 
+<!-- Site section editor modal (admin -> Website -> Homepage Sections) -->
+<div class="modal-ov hidden" id="siteSettingsModal" role="dialog" aria-modal="true" aria-labelledby="siteSettingsModalTitle">
+  <div class="modal-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <h3 id="siteSettingsModalTitle" style="margin:0">Edit section</h3>
+      <button type="button" class="trial-x" onclick="closeSiteSettingsModal()" aria-label="Close">&times;</button>
+    </div>
+    <p class="muted" id="siteSettingsModalHint" style="font-size:12px;margin:6px 0 0">Changes appear on the public site after saving.</p>
+    <div id="siteSettingsModalBody" style="margin-top:10px"></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">
+      <button type="button" class="btn green small" id="siteSettingsModalSave" onclick="saveSiteSettingsModal()">Save changes</button>
+      <button type="button" class="btn line small" onclick="closeSiteSettingsModal()">Cancel</button>
+      <span id="siteSettingsModalMsg" class="muted"></span>
+    </div>
+  </div>
+</div>
+
 <!-- API/WS hosts are defined once in src/config.js. Set window.NQ_API_BASE /
      window.NQ_WS_BASE in a snippet above that script only when deploying a fork. -->
-<script src="src/config.js?v=complaint-auth-forwarding-2026-12-03-v2"></script>
-<script src="src/app.js?v=report-errors-2026-12-03-v4"></script>
-<script src="src/startup-wizard.js?v=startup-wizard-2026-12-03-v4"></script>
-<script src="src/dashboard-guide.js?v=dashboard-guide-2026-12-03-v3"></script>
+<script src="src/config.js?v=site-settings-2026-12-04-v1"></script>
+<script src="src/app.js?v=site-settings-2026-12-04-v1"></script>
+<script src="src/startup-wizard.js?v=site-settings-2026-12-04-v1"></script>
+<script src="src/dashboard-guide.js?v=site-settings-2026-12-04-v1"></script>
 </body>
 </html>
