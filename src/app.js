@@ -141,7 +141,7 @@ function setMarkLogo(el,url){
   var safe=safeImageUrl(url);
   el.classList.toggle("has-site-logo",!!safe);
   if(safe){
-    el.innerHTML="<img src='"+esc(safe)+"' alt='Academy logo' style='display:block;width:auto;height:100%;max-width:180px;object-fit:contain;border-radius:0;background:transparent'>";
+    el.innerHTML="<img src='"+esc(safe)+"' alt='Academy logo' style='display:block;width:auto;height:100%;max-width:220px;object-fit:contain;border-radius:0;background:transparent'>";
   }else if(el.dataset.siteDefaultHtml){
     el.innerHTML=el.dataset.siteDefaultHtml;
   }
@@ -1078,7 +1078,8 @@ function renderSite(){
   var logoDark=safeImageUrl(st0.logoDarkUrl||st0.logoUrl);
   var logoLight=safeImageUrl(st0.logoLightWithTextUrl||st0.logoUrl);
   setMarkLogo(document.querySelector(".brand-mark"),logoDark);
-  document.querySelectorAll(".pf-mark, .home-footer-brand > span").forEach(function(mark){ setMarkLogo(mark,logoLight); });
+  document.querySelectorAll(".pf-mark").forEach(function(mark){ setMarkLogo(mark,logoDark); });
+  document.querySelectorAll(".home-footer-brand > span").forEach(function(mark){ setMarkLogo(mark,logoLight); });
   setSiteFavicon(st0.faviconUrl);
   var waText=digits?(c.display||c.whatsapp||""):"";
   document.querySelectorAll(".pfContact").forEach(function(el){ el.textContent=waText; });
