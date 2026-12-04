@@ -26,7 +26,7 @@ var FALLBACK_SETTINGS={
   fees:{admissionFee:10,admissionWaived:true,familyDiscountPct:20,familyDiscountMinKids:3},
   trial:{days:3,confirmHours:24},
   hero:{title:"Learn Quran Online with",highlight:"Experienced Quran Teachers",sub:"1-on-1 live video classes for kids & adults. Noorani Qaida, Nazra, Hifz, Tajweed and Ijazah — with parent reports, attendance and memorization tracking.",badges:["✓ Live Online Lessons","✓ Flexible Scheduling","✓ Parent Progress Updates","✓ Student Attendance Tracking"]},
-  site:{brand:"Noor-E-Quran",tagline:"Learn Quran Online",newsLabel:"✦ Daily Dua",footerNote:"Jazakum Allahu Khairan",logoUrl:"",logoDarkUrl:"",logoLightUrl:""},
+  site:{brand:"Noor-E-Quran",tagline:"Learn Quran Online",newsLabel:"✦ Daily Dua",footerNote:"Jazakum Allahu Khairan",logoUrl:"",logoDarkUrl:"",logoLightWithTextUrl:"",logoDarkWithTextUrl:"",faviconUrl:"",profileImageUrl:"",profileImageVisible:true},
   sections:{
     about:{
       eyebrow:"GET TO KNOW US",
@@ -3159,7 +3159,8 @@ window.fillSettingsForm=function(){
   var c=SETTINGS.contact||{}, f=SETTINGS.fees||{}, t=SETTINGS.trial||{}, h=SETTINGS.hero||{}, k=SETTINGS.kpis||{}, st=SETTINGS.site||{};
   function set(id,v){ var el=$(id); if(el) el.value=v; }
   set("wsWa",c.whatsapp||""); set("wsWaDisplay",c.display||""); set("wsFb",c.facebook||""); set("wsYt",c.youtube||""); set("wsIg",c.instagram||""); set("wsTt",c.tiktok||""); set("wsEmail",c.email||""); set("wsAddress",c.address||"");
-  set("wsBrand",st.brand||""); set("wsTagline",st.tagline||""); set("wsNewsLabel",st.newsLabel||""); set("wsFooterNote",st.footerNote||"");
+  set("wsBrand",st.brand||""); set("wsTagline",st.tagline||""); set("wsNewsLabel",st.newsLabel||""); set("wsFooterNote",st.footerNote|| "");
+  set("wsLogoUrl",st.logoUrl||""); set("wsLogoDarkUrl",st.logoDarkUrl||""); set("wsLogoLightWithTextUrl",st.logoLightWithTextUrl||""); set("wsLogoDarkWithTextUrl",st.logoDarkWithTextUrl||""); set("wsFaviconUrl",st.faviconUrl||""); set("wsProfileImageUrl",st.profileImageUrl||""); set("wsProfileImageVisible",st.profileImageVisible||"true");
   set("wsHeroTitle",h.title||""); set("wsHeroHl",h.highlight||""); set("wsHeroSub",h.sub||"");
   var bg=$("wsBadges"); if(bg) bg.value=(h.badges||[]).join("\n");
   set("wsKpiS",k.students||""); set("wsKpiT",k.teachers||""); set("wsKpiR",k.rating||""); set("wsKpiC",k.countries||"");
@@ -3214,7 +3215,7 @@ window.saveSettingsUI=async function(){
   var m=$("wsMsg")||$("wsMsgBrand"), m2=$("wsMsgBrand");
   if(m) m.textContent="Saving..."; if(m2&&m2!==m) m2.textContent="Saving...";
   var badges=$("wsBadges").value.split("\n").map(function(s){return s.trim();}).filter(function(s){return s;});
-  var site={brand:$("wsBrand").value.trim(),tagline:$("wsTagline").value.trim(),newsLabel:$("wsNewsLabel").value.trim(),footerNote:$("wsFooterNote").value.trim()};
+  var site={brand:$("wsBrand").value.trim(),tagline:$("wsTagline").value.trim(),newsLabel:$("wsNewsLabel").value.trim(),footerNote:$("wsFooterNote").value.trim(),logoUrl:$("wsLogoUrl").value.trim(),logoDarkUrl:$("wsLogoDarkUrl").value.trim(),logoLightWithTextUrl:$("wsLogoLightWithTextUrl").value.trim(),logoDarkWithTextUrl:$("wsLogoDarkWithTextUrl").value.trim(),faviconUrl:$("wsFaviconUrl").value.trim(),profileImageUrl:$("wsProfileImageUrl").value.trim(),profileImageVisible:$("wsProfileImageVisible").value.trim()};
   if(!site.brand){ if(m) m.textContent="Site name required."; if(m2&&m2!==m) m2.textContent="Site name required."; return; }
   var payload=authPayload({
     contact:{whatsapp:$("wsWa").value.trim(),display:$("wsWaDisplay").value.trim(),facebook:$("wsFb").value.trim(),youtube:$("wsYt").value.trim(),instagram:$("wsIg").value.trim(),tiktok:$("wsTt").value.trim(),email:$("wsEmail").value.trim(),address:$("wsAddress").value.trim()},
