@@ -925,6 +925,11 @@ export default {
     const isRead = method === "GET" || method === "HEAD";
 
     if (isRead) {
+      if (/^\/liveclass\/(admin|teacher|student|parent)\/?$/.test(url.pathname)) {
+        const indexUrl = new URL("/index.html" + url.search, url.origin);
+        return env.ASSETS.fetch(new Request(indexUrl, request));
+      }
+
       try {
         if (url.pathname === "/robots.txt") {
           // robots.txt needs the live origin; no backend call required.
