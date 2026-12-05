@@ -40,7 +40,8 @@ var FALLBACK_SETTINGS={
     facts:{
       eyebrow:"{site} AT A GLANCE",
       title:"Facts & Figures",
-      subtitle:"Our learning community, teaching team and global reach."
+      subtitle:"Our learning community, teaching team and global reach.",
+      coursesCount:0
     },
     why:{
       title:"Why Choose {site}?",
