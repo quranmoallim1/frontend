@@ -257,6 +257,13 @@ var RPC = {
   savePage: function (o) {
     return wrap("page", put("/api/pages/" + o.id + "/", { title: o.title, body: o.body }));
   },
+  listLandingPages: function (o) { return wrap("landingPages", get("/api/landing-pages/", o)); },
+  saveLandingPage: function (o) {
+    var b = bodySansToken(o);
+    if (b.id) return wrap("landingPage", patch("/api/landing-pages/" + b.id + "/", b));
+    delete b.id;
+    return wrap("landingPage", post("/api/landing-pages/", b));
+  },
 
   /* ---- students ---- */
   register: function (o) {

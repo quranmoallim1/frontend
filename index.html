@@ -865,6 +865,16 @@
         <div><label class="f">Body</label><textarea id="pgBody" rows="8"></textarea></div>
         <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button class="btn green small" onclick="savePageUI()">Save page</button><span id="pgMsg" class="muted"></span></div>
       </div>
+      <div class="card" id="cardLandingPages" style="margin-top:12px">
+        <h3 style="margin:0">SEO Landing Pages</h3>
+        <p class="muted" style="font-size:12px;margin:4px 0 0">Pages like /quran-classes-uk/. Blank line = new paragraph, <b>##</b> = heading, <b>-</b> = bullet. A page stays noindex until it has body text.</p>
+        <div class="row2"><div><label class="f">Page</label><select id="lpSelect" onchange="fillLandingForm()"></select></div><div><label class="f">H1 title</label><input id="lpTitle"></div></div>
+        <label class="f">Tagline (optional)</label><input id="lpTagline" maxlength="200">
+        <label class="f">Body</label><textarea id="lpBody" rows="8" placeholder="Write the page text here. Use ## for section headings and - for bullet points."></textarea>
+        <div class="row2"><div><label class="f">SEO title</label><input id="lpMetaTitle" maxlength="70" placeholder="Defaults to the page title"></div><div><label class="f">Meta description</label><input id="lpMetaDesc" maxlength="160" placeholder="Shown in Google results"></div></div>
+        <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="lpActive" style="width:auto"> Published</label>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><button class="btn green small" onclick="saveLandingUI()">Save page</button><a class="btn line small" id="lpViewLink" target="_blank" rel="noopener">View page</a><span id="lpMsg" class="muted"></span></div>
+      </div>
     </div>
         <footer class="portal-foot" aria-label="Portal footer">
           <div class="pf-left pf-brand" role="link" tabindex="0" title="Go to website homepage" onclick="showView('home')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('home')}">

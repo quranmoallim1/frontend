@@ -112,7 +112,7 @@ var FALLBACK_NEWS=[
   {id:"n-2",title:"Allahumma infa'ni bima 'allamtani...",detail:"'O Allah, benefit me with what You taught me.' — Tirmidhi.",active:true}
 ];
 var COURSES=FALLBACK_COURSES.slice(), TEACHERS=FALLBACK_TEACHERS.slice(), PACKAGES=FALLBACK_PACKAGES.slice(), REVIEWS=FALLBACK_REVIEWS.slice();
-var SETTINGS=mergeSettings(null), FAQS=FALLBACK_FAQS.slice(), SLOTLIST=[], STEPS=FALLBACK_STEPS.slice(), NEWS=FALLBACK_NEWS.slice(), PAGES=[], KPIS={students:"",teachers:"",rating:"",countries:""};
+var SETTINGS=mergeSettings(null), FAQS=FALLBACK_FAQS.slice(), SLOTLIST=[], STEPS=FALLBACK_STEPS.slice(), NEWS=FALLBACK_NEWS.slice(), PAGES=[], LANDING_PAGES=[], KPIS={students:"",teachers:"",rating:"",countries:""};
 var editingTeacherId="", editingCourseId="", editingPackageId="", editingReviewId="", editingFaqId="", editingSlotId="", editingStepId="", editingNewsId="";
 var pkgSlotDraft=[];
 var PKG_DEFAULT_SLOTS=[{weekday:0,startTime:"17:00",durationMin:30,teacherName:"",label:"Mon 17:00"},{weekday:2,startTime:"17:00",durationMin:30,teacherName:"",label:"Wed 17:00"},{weekday:4,startTime:"17:00",durationMin:30,teacherName:"",label:"Fri 17:00"}];
@@ -806,6 +806,10 @@ async function loadCatalog(){
     if(rv&&rv.reviews instanceof Array) REVIEWS=rv.reviews;
   }catch(e){}
   try{
+    var lps=await rpc("listLandingPages",{});
+    if(lps&&lps.landingPages instanceof Array) LANDING_PAGES=lps.landingPages;
+  }catch(e){}
+  try{
     var ct=await rpc("getContent",{});
     if(ct){
       if(ct.settings) SETTINGS=mergeSettings(ct.settings);
@@ -824,6 +828,7 @@ async function loadCatalog(){
   }catch(e){}
   renderStatic();
   renderMgr();
+  renderLandingAdmin();
   applyCourseParam();
 }
 /* A course page links back with ?course=<slug> so the registration form opens
@@ -3384,6 +3389,52 @@ window.savePageUI=async function(){
   var id=($("pgSelect")&&$("pgSelect").value)||"terms";
   try{ var r=await rpc("savePage",authPayload({id:id,title:$("pgTitle").value.trim(),body:$("pgBody").value})); m.textContent="✓ Saved — Legal page is live."; await loadCatalog(); fillPageForm(); toast("Legal page saved."); }
   catch(e){ m.textContent="Error: "+e.message; }
+};
+
+/* ---------- SEO landing pages ---------- */
+function landingPageKey(p){ return String((p&&(p.id||p.slug))||""); }
+function renderLandingAdmin(){
+  var sel=$("lpSelect"); if(!sel) return;
+  var current=sel.value;
+  sel.innerHTML=LANDING_PAGES.map(function(p){
+    return "<option value='"+esc(landingPageKey(p))+"'>"+esc(p.title||landingPageKey(p))+"</option>";
+  }).join("")||"<option value=''>No pages</option>";
+  if(current && LANDING_PAGES.some(function(p){return landingPageKey(p)===current;})) sel.value=current;
+  fillLandingForm();
+}
+window.fillLandingForm=function(){
+  var sel=$("lpSelect"); if(!sel) return;
+  var id=sel.value;
+  var p=LANDING_PAGES.find(function(x){return landingPageKey(x)===id;});
+  if($("lpTitle")) $("lpTitle").value=p?(p.title||""):"";
+  if($("lpTagline")) $("lpTagline").value=p?(p.tagline||""):"";
+  if($("lpBody")) $("lpBody").value=p?(p.body||""):"";
+  if($("lpMetaTitle")) $("lpMetaTitle").value=p?(p.metaTitle||""):"";
+  if($("lpMetaDesc")) $("lpMetaDesc").value=p?(p.metaDescription||""):"";
+  if($("lpActive")) $("lpActive").checked=p?p.active!==false:true;
+  var view=$("lpViewLink"); if(view) view.href=p?("/"+encodeURIComponent(landingPageKey(p))+"/"):"#";
+  var m=$("lpMsg");
+  if(m) m.textContent=p?(String(p.body||"").trim()?"Live and indexable.":"Empty - page is live but noindex until you add body text."):"";
+};
+window.saveLandingUI=async function(){
+  var sel=$("lpSelect"); if(!sel||!sel.value) return;
+  var m=$("lpMsg"); if(m) m.textContent="Saving...";
+  try{
+    await rpc("saveLandingPage",authPayload({
+      id: sel.value,
+      title: $("lpTitle").value.trim(),
+      tagline: $("lpTagline").value.trim(),
+      body: $("lpBody").value,
+      metaTitle: $("lpMetaTitle").value.trim(),
+      metaDescription: $("lpMetaDesc").value.trim(),
+      active: $("lpActive").checked
+    }));
+    var lp=await rpc("listLandingPages",{});
+    if(lp&&lp.landingPages instanceof Array) LANDING_PAGES=lp.landingPages;
+    renderLandingAdmin();
+    var fresh=$("lpMsg"); if(fresh) fresh.textContent="✓ Saved — page content is live.";
+    toast("Landing page saved.");
+  }catch(e){ if(m) m.textContent="Error: "+e.message; }
 };
 
 /* ---------- accounts ---------- */
