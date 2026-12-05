@@ -152,6 +152,96 @@ function richText(value) {
   return out.join("");
 }
 
+/* Rich-text bodies are HTML from the admin editor. Only a small allow-list is
+   rendered; every attribute except a safe link href is dropped. */
+const RTE_TAGS = {
+  P: 1, DIV: 1, BR: 1, H2: 1, H3: 1, H4: 1, STRONG: 1, B: 1, EM: 1, I: 1,
+  U: 1, UL: 1, OL: 1, LI: 1, BLOCKQUOTE: 1, A: 1,
+};
+
+function escapeText(value) {
+  return String(value == null ? "" : value)
+    .replace(/&(?!#?[a-zA-Z0-9]+;)/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function escapeAttr(value) {
+  return escapeText(value).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function safeHref(raw) {
+  // Strip control characters first so "java\nscript:" cannot slip through.
+  const href = String(raw || "").replace(/[\u0000-\u001F\u007F]+/g, "").trim();
+  if (!href) return "";
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href);
+  if (scheme) {
+    return /^(https?|mailto|tel)$/i.test(scheme[1]) ? href : "";
+  }
+  return href.slice(0, 2) === "//" ? "" : href;
+}
+
+function attrValue(attrs, name) {
+  const re = new RegExp("(?:^|\\s)" + name + "\\s*=\\s*(\"([^\"]*)\"|'([^']*)'|([^\\s\"'>]+))", "i");
+  const m = re.exec(attrs || "");
+  if (!m) return "";
+  return m[2] != null ? m[2] : m[3] != null ? m[3] : (m[4] || "");
+}
+
+function sanitizeHtml(value) {
+  const html = String(value || "");
+  const tagRe = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/g;
+  const out = [];
+  let last = 0;
+  let m;
+  while ((m = tagRe.exec(html))) {
+    if (m.index > last) out.push(escapeText(html.slice(last, m.index)));
+    last = tagRe.lastIndex;
+    if (m[0].slice(0, 4) === "<!--") continue;
+    const tag = (m[1] || "").toUpperCase();
+    const closing = m[0].charAt(1) === "/";
+    if (!RTE_TAGS[tag]) continue;
+    if (tag === "A") {
+      if (closing) {
+        out.push("</a>");
+      } else {
+        const href = safeHref(attrValue(m[2], "href"));
+        out.push(href ? '<a href="' + escapeAttr(href) + '" rel="noopener">' : "<a>");
+      }
+      continue;
+    }
+    if (tag === "BR") {
+      out.push("<br>");
+      continue;
+    }
+    // Browsers sometimes use <div> for new lines; emit paragraphs instead.
+    const outputTag = tag === "DIV" ? "p" : tag.toLowerCase();
+    out.push(closing ? "</" + outputTag + ">" : "<" + outputTag + ">");
+  }
+  if (last < html.length) out.push(escapeText(html.slice(last)));
+  return out.join("");
+}
+
+function plainText(value) {
+  return String(value || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function renderBody(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  if (/<\/?[a-z][a-z0-9-]*(\s[^>]*)?\/?>/i.test(raw)) return sanitizeHtml(raw);
+  return richText(raw);
+}
+
 function siteContext(env, url, content) {
   const settings = (content && content.settings) || {};
   const contact = settings.contact || {};
@@ -307,6 +397,7 @@ function shell(opts) {
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     "<title>" + esc(opts.title) + "</title>",
     '<meta name="description" content="' + esc(opts.description) + '">',
+    opts.keywords ? '<meta name="keywords" content="' + esc(opts.keywords) + '">' : "",
     '<link rel="canonical" href="' + esc(opts.canonical) + '">',
     '<meta name="robots" content="' + esc(opts.robots || "index, follow") + '">',
     '<meta property="og:type" content="website">',
@@ -558,12 +649,13 @@ function renderCoursesIndex(data, site) {
 function renderLandingPage(page, site) {
   const slug = landingSlug(page);
   const canonical = site.origin + "/" + slug + "/";
-  const bodyText = String(page.body || "").trim();
+  const bodyText = plainText(page.body);
   const isReady = bodyText.length > 0;
   const tagline = page.tagline || "";
   const image = safeUrl(page.imageUrl || page.image_url || "");
   const title = page.metaTitle || (page.title + " | " + site.brand);
   const description = page.metaDescription || tagline || site.tagline;
+  const keywords = String(page.keywords || "").trim();
   const whatsappHref = site.whatsapp
     ? "https://wa.me/" + site.whatsapp + "?text=" + encodeURIComponent("Assalamu alaikum, I would like to know more about " + page.title + ".")
     : "";
@@ -577,6 +669,7 @@ function renderLandingPage(page, site) {
     inLanguage: "en",
     isPartOf: { "@type": "WebSite", name: site.brand, url: site.origin + "/" },
   };
+  if (keywords) pageSchema.keywords = keywords;
   const breadcrumbs = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -602,7 +695,7 @@ function renderLandingPage(page, site) {
       ? '<div class="hero-visual"><img src="' + esc(image) + '" alt="' + esc(page.title) + '" loading="eager"></div>'
       : '<div class="hero-visual" aria-hidden="true"><span class="hero-glyph">۞</span></div>',
     "</section>",
-    bodyText ? '<section class="block"><div class="prose">' + richText(bodyText) + "</div></section>" : "",
+    bodyText ? '<section class="block"><div class="prose">' + renderBody(page.body) + "</div></section>" : "",
     '<section class="block"><div class="cta-band"><div><h2>Start learning with ' + esc(site.brand) + '</h2><p>Book a free trial class — no payment needed. We will match you with a teacher and confirm your timezone.</p></div><a class="btn btn-primary" href="/#/register">Book free trial</a></div></section>',
     "</div>",
   ].join("");
@@ -611,6 +704,7 @@ function renderLandingPage(page, site) {
     title: title,
     description: description,
     canonical: canonical,
+    keywords: keywords,
     // Empty pages are kept out of the index until staff add body text.
     robots: isReady ? "index, follow" : "noindex, follow",
     image: image,
@@ -630,7 +724,7 @@ function renderSitemap(data, site) {
   ].concat(data.courses.map(function (c) {
     return { loc: site.origin + "/courses/" + courseSlug(c), priority: "0.8", changefreq: "monthly" };
   })).concat((data.landingPages || []).filter(function (p) {
-    return String(p.body || "").trim();
+    return plainText(p.body).length > 0;
   }).map(function (p) {
     return { loc: site.origin + "/" + landingSlug(p) + "/", priority: "0.8", changefreq: "monthly" };
   }));

@@ -3134,3 +3134,16 @@ body.class-chat-open{overflow:hidden}
 .teacher-queue-power.live .teacher-queue-signal{background:#fff}
 @media(max-width:700px){.teacher-queue-power{min-width:95px;width:auto;height:28px;padding:0 7px;font-size:9px}.teacher-queue-legend{gap:8px;padding:6px 8px}.teacher-queue-legend>b{width:100%}}
 @media(max-width:520px){.nq-guide-card{padding:18px;border-radius:15px}.nq-guide-top h2{font-size:20px}.nq-guide-actions{flex-wrap:wrap}.nq-guide-actions #nqGuideSkip{order:3}.nq-guide-spacer{flex:1}}
+
+/* Rich-text editor (admin: SEO landing page body) */
+.rte{border:1px solid var(--line,#dbe3df);border-radius:12px;background:#fff;overflow:hidden}
+.rte-toolbar{display:flex;flex-wrap:wrap;gap:2px;padding:6px;border-bottom:1px solid var(--line,#dbe3df);background:#f6faf7}
+.rte-btn{width:auto;min-width:32px;height:30px;padding:0 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--ink,#14231c);font-size:13px;line-height:1;cursor:pointer}
+.rte-btn:hover,.rte-btn:focus-visible{border-color:var(--line,#cbd8d1);background:#fff}
+.rte-editor{min-height:220px;max-height:70vh;overflow-y:auto;padding:12px 14px;font-size:14px;line-height:1.65;outline:none;color:var(--ink,#14231c)}
+.rte-editor:focus{box-shadow:inset 0 0 0 2px var(--green2,#0b6b4f)}
+.rte-editor h2,.rte-editor h3{margin:1em 0 .4em}
+.rte-editor p{margin:0 0 .8em}
+.rte-editor ul,.rte-editor ol{margin:0 0 .8em 1.4em}
+.rte-editor blockquote{margin:0 0 .8em;padding:2px 0 2px 12px;border-left:3px solid var(--green2,#0b6b4f);color:var(--muted,#5b6b63)}
+.rte-source{display:none!important}

@@ -3393,6 +3393,76 @@ window.savePageUI=async function(){
 
 /* ---------- SEO landing pages ---------- */
 function landingPageKey(p){ return String((p&&(p.id||p.slug))||""); }
+/* Rich-text editor for landing-page bodies. The hidden textarea (#lpBody) is
+   the value the rest of the admin already reads, so the editor only mirrors
+   its HTML in and out. */
+function rteIsBlank(html){
+  return !String(html||"")
+    .replace(/<[^>]*>/g,"")
+    .replace(/&nbsp;/gi," ")
+    .replace(/\s+/g,"")
+    .length;
+}
+function rteNormalise(html){ return rteIsBlank(html)?"":String(html).trim(); }
+function rtePlainToHtml(text){
+  return String(text||"").replace(/\r\n?/g,"\n").split(/\n{2,}/).map(function(block){
+    return "<p>"+block.split("\n").map(esc).join("<br>")+"</p>";
+  }).join("");
+}
+function rteWrap(id){ return document.querySelector('.rte[data-rte-for="'+id+'"]'); }
+function rteEditor(id){ var w=rteWrap(id); return w?w.querySelector(".rte-editor"):null; }
+function rteSet(id,value){
+  value=rteNormalise(value);
+  var target=$(id); if(target) target.value=value;
+  var editor=rteEditor(id); if(editor) editor.innerHTML=value;
+}
+function rteSync(id){
+  var target=$(id); if(!target) return "";
+  var editor=rteEditor(id);
+  if(editor) target.value=rteNormalise(editor.innerHTML);
+  return target.value;
+}
+function initRteEditors(){
+  try{ document.execCommand("defaultParagraphSeparator",false,"p"); }catch(e){}
+  document.querySelectorAll(".rte[data-rte-for]").forEach(function(wrap){
+    if(wrap.dataset.rteReady==="1") return;
+    var id=wrap.getAttribute("data-rte-for");
+    var target=$(id), editor=wrap.querySelector(".rte-editor");
+    if(!target||!editor) return;
+    wrap.dataset.rteReady="1";
+    editor.innerHTML=rteNormalise(target.value||"");
+    wrap.querySelectorAll(".rte-btn").forEach(function(btn){
+      btn.addEventListener("mousedown",function(ev){
+        ev.preventDefault();
+        editor.focus();
+        var block=btn.getAttribute("data-block");
+        var cmd=btn.getAttribute("data-cmd");
+        try{
+          if(block){ document.execCommand("formatBlock",false,"<"+block+">"); }
+          else if(cmd==="createLink"){
+            var href=window.prompt?window.prompt("Link address (https://...), or leave empty to remove:","https://"):"";
+            if(href===null) return;
+            href=href.trim();
+            if(href) document.execCommand("createLink",false,href);
+            else document.execCommand("unlink",false,null);
+          }else if(cmd){ document.execCommand(cmd,false,null); }
+        }catch(e){}
+        rteSync(id);
+      });
+    });
+    editor.addEventListener("input",function(){ rteSync(id); });
+    editor.addEventListener("blur",function(){ rteSync(id); });
+    editor.addEventListener("paste",function(ev){
+      if(!ev.clipboardData) return;
+      var text=ev.clipboardData.getData("text/plain");
+      if(!text) return;
+      ev.preventDefault();
+      try{ document.execCommand("insertHTML",false,rtePlainToHtml(text)); }catch(e){}
+      rteSync(id);
+    });
+  });
+}
+
 function renderLandingAdmin(){
   var sel=$("lpSelect"); if(!sel) return;
   var current=sel.value;
@@ -3408,17 +3478,19 @@ window.fillLandingForm=function(){
   var p=LANDING_PAGES.find(function(x){return landingPageKey(x)===id;});
   if($("lpTitle")) $("lpTitle").value=p?(p.title||""):"";
   if($("lpTagline")) $("lpTagline").value=p?(p.tagline||""):"";
-  if($("lpBody")) $("lpBody").value=p?(p.body||""):"";
+  rteSet("lpBody", p?(p.body||""):"");
   if($("lpMetaTitle")) $("lpMetaTitle").value=p?(p.metaTitle||""):"";
   if($("lpMetaDesc")) $("lpMetaDesc").value=p?(p.metaDescription||""):"";
+  if($("lpKeywords")) $("lpKeywords").value=p?(p.keywords||""):"";
   if($("lpActive")) $("lpActive").checked=p?p.active!==false:true;
   var view=$("lpViewLink"); if(view) view.href=p?("/"+encodeURIComponent(landingPageKey(p))+"/"):"#";
   var m=$("lpMsg");
-  if(m) m.textContent=p?(String(p.body||"").trim()?"Live and indexable.":"Empty - page is live but noindex until you add body text."):"";
+  if(m) m.textContent=p?(!rteIsBlank(p.body)?"Live and indexable.":"Empty - page is live but noindex until you add body text."):"";
 };
 window.saveLandingUI=async function(){
   var sel=$("lpSelect"); if(!sel||!sel.value) return;
   var m=$("lpMsg"); if(m) m.textContent="Saving...";
+  rteSync("lpBody");
   try{
     await rpc("saveLandingPage",authPayload({
       id: sel.value,
@@ -3427,6 +3499,7 @@ window.saveLandingUI=async function(){
       body: $("lpBody").value,
       metaTitle: $("lpMetaTitle").value.trim(),
       metaDescription: $("lpMetaDesc").value.trim(),
+      keywords: $("lpKeywords")?$("lpKeywords").value.trim():"",
       active: $("lpActive").checked
     }));
     var lp=await rpc("listLandingPages",{});
@@ -6578,6 +6651,7 @@ function boot(){
   try{ initMarquees(); }catch(e){ console.warn("marquees failed",e); }
   try{ initBoard(); }catch(e){ console.warn("board failed",e); }
   try{ initBookPointer(); }catch(e){ console.warn("pointer failed",e); }
+  try{ initRteEditors(); }catch(e){ console.warn("rich-text editor failed",e); }
   try{ ensureSocket(); }catch(e){}
   try{ loadCatalog(); }catch(e){}
   /* Session restoration is awaited before the initial hash route is applied. */

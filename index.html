@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://quranmoallim.online/">
 <meta name="twitter:card" content="summary">
 <link id="siteFavicon" rel="icon">
-<link rel="stylesheet" href="src/styles.css?v=site-identity-2026-12-04-v2">
+<link rel="stylesheet" href="src/styles.css?v=richtext-2026-12-05-v1">
 </head>
 <body class="home-mode public-mode">
 
@@ -867,11 +867,30 @@
       </div>
       <div class="card" id="cardLandingPages" style="margin-top:12px">
         <h3 style="margin:0">SEO Landing Pages</h3>
-        <p class="muted" style="font-size:12px;margin:4px 0 0">Pages like /quran-classes-uk/. Blank line = new paragraph, <b>##</b> = heading, <b>-</b> = bullet. A page stays noindex until it has body text.</p>
+        <p class="muted" style="font-size:12px;margin:4px 0 0">Pages like /quran-classes-uk/. Use the toolbar to add headings, lists and links. A page stays noindex until it has body text.</p>
         <div class="row2"><div><label class="f">Page</label><select id="lpSelect" onchange="fillLandingForm()"></select></div><div><label class="f">H1 title</label><input id="lpTitle"></div></div>
         <label class="f">Tagline (optional)</label><input id="lpTagline" maxlength="200">
-        <label class="f">Body</label><textarea id="lpBody" rows="8" placeholder="Write the page text here. Use ## for section headings and - for bullet points."></textarea>
+        <label class="f">Body</label>
+        <div class="rte" data-rte-for="lpBody">
+          <div class="rte-toolbar" role="toolbar" aria-label="Text formatting">
+            <button type="button" class="rte-btn" data-cmd="bold" title="Bold"><b>B</b></button>
+            <button type="button" class="rte-btn" data-cmd="italic" title="Italic"><i>I</i></button>
+            <button type="button" class="rte-btn" data-cmd="underline" title="Underline"><u>U</u></button>
+            <button type="button" class="rte-btn" data-block="h2" title="Section heading">H2</button>
+            <button type="button" class="rte-btn" data-block="h3" title="Small heading">H3</button>
+            <button type="button" class="rte-btn" data-block="p" title="Normal paragraph">P</button>
+            <button type="button" class="rte-btn" data-cmd="insertUnorderedList" title="Bullet list">&bull; List</button>
+            <button type="button" class="rte-btn" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+            <button type="button" class="rte-btn" data-block="blockquote" title="Quote">&#10077;</button>
+            <button type="button" class="rte-btn" data-cmd="createLink" title="Insert link">Link</button>
+            <button type="button" class="rte-btn" data-cmd="unlink" title="Remove link">Unlink</button>
+            <button type="button" class="rte-btn" data-cmd="removeFormat" title="Clear formatting">Clear</button>
+          </div>
+          <div class="rte-editor" id="lpBodyEditor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Page body"></div>
+        </div>
+        <textarea id="lpBody" class="rte-source" aria-hidden="true"></textarea>
         <div class="row2"><div><label class="f">SEO title</label><input id="lpMetaTitle" maxlength="70" placeholder="Defaults to the page title"></div><div><label class="f">Meta description</label><input id="lpMetaDesc" maxlength="160" placeholder="Shown in Google results"></div></div>
+        <label class="f">Keywords (optional)</label><input id="lpKeywords" maxlength="255" placeholder="online quran classes, tajweed, hifz">
         <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="lpActive" style="width:auto"> Published</label>
         <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><button class="btn green small" onclick="saveLandingUI()">Save page</button><a class="btn line small" id="lpViewLink" target="_blank" rel="noopener">View page</a><span id="lpMsg" class="muted"></span></div>
       </div>
@@ -1347,7 +1366,7 @@
 <!-- API/WS hosts are defined once in src/config.js. Set window.NQ_API_BASE /
      window.NQ_WS_BASE in a snippet above that script only when deploying a fork. -->
 <script src="src/config.js?v=site-identity-2026-12-04-v1"></script>
-<script src="src/app.js?v=site-identity-2026-12-04-v2"></script>
+<script src="src/app.js?v=richtext-2026-12-05-v1"></script>
 <script src="src/startup-wizard.js?v=site-identity-2026-12-04-v1"></script>
 <script src="src/dashboard-guide.js?v=site-identity-2026-12-04-v1"></script>
 </body>
