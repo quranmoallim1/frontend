@@ -114,6 +114,8 @@ var FALLBACK_NEWS=[
 var COURSES=FALLBACK_COURSES.slice(), TEACHERS=FALLBACK_TEACHERS.slice(), PACKAGES=FALLBACK_PACKAGES.slice(), REVIEWS=FALLBACK_REVIEWS.slice();
 var SETTINGS=mergeSettings(null), FAQS=FALLBACK_FAQS.slice(), SLOTLIST=[], STEPS=FALLBACK_STEPS.slice(), NEWS=FALLBACK_NEWS.slice(), PAGES=[], KPIS={students:"",teachers:"",rating:"",countries:""};
 var editingTeacherId="", editingCourseId="", editingPackageId="", editingReviewId="", editingFaqId="", editingSlotId="", editingStepId="", editingNewsId="";
+var pkgSlotDraft=[];
+var PKG_DEFAULT_SLOTS=[{weekday:0,startTime:"17:00",durationMin:30,teacherName:"",label:"Mon 17:00"},{weekday:2,startTime:"17:00",durationMin:30,teacherName:"",label:"Wed 17:00"},{weekday:4,startTime:"17:00",durationMin:30,teacherName:"",label:"Fri 17:00"}];
 var authToken="", currentUser=null, currentView="home";
 try{ authToken=localStorage.getItem("nq_token")||""; }catch(e){}
 function authPayload(extra){
@@ -2560,7 +2562,8 @@ function renderMgr(){
         iconBtn("editPackage('"+p.id+"')",ICON_EDIT,"Edit package",false,"sm")+
         iconBtn("togglePackage('"+p.id+"')",(p.active===false?ICON_EYEOFF:ICON_EYE),(p.active===false?"Show package":"Hide package"),false,"sm")+
         iconBtn("delPackage('"+p.id+"')",ICON_TRASH,"Delete package",true,"sm")+"</div></div>"+
-        "<div class='muted'>"+esc([p.days,p.classLen,p.subjects].filter(function(x){return x;}).join(" • "))+(p.reports?"<br>"+esc(p.reports):"")+(p.support?" • "+esc(p.support):"")+"</div></div>";
+        "<div class='muted'>"+esc([p.days,p.classLen,p.subjects].filter(function(x){return x;}).join(" • "))+(p.reports?"<br>"+esc(p.reports):"")+(p.support?" • "+esc(p.support):"")+
+        (p.slots&&p.slots.length?"<br><b>Times:</b> "+esc(p.slots.map(function(s){var d=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][+s.weekday||0]||"";return (d+" "+(s.startTime||"")).trim();}).join(", ")):"<br><span style='color:#b45309'>No time slots — students cannot be scheduled.</span>")+"</div></div>";
     }).join("");
   }
   var mr=$("mgrReviews");
@@ -2752,11 +2755,56 @@ window.delCourse=async function(id){
   if(window.confirm && !confirm("Delete this course? It disappears from Home + Registration.")) return;
   try{ await rpc("deleteCourse",authPayload({id:id})); await loadCatalog(); toast("Course deleted."); }catch(e){ toast("Error: "+e.message); }
 };
+function pkgSlotDraftCopy(slot){
+  slot=slot||{};
+  return {weekday:+slot.weekday||0,startTime:slot.startTime||"",durationMin:+slot.durationMin||0,teacherName:slot.teacherName||"",label:slot.label||"",active:slot.active!==false};
+}
+window.addPackageSlotRow=function(slot){
+  pkgSlotDraft.push(pkgSlotDraftCopy(slot||{weekday:0,startTime:"17:00",durationMin:+($("pkDur")&&$("pkDur").value)||30,teacherName:"",label:""}));
+  renderPackageSlotRows();
+};
+window.removePackageSlotRow=function(i){
+  pkgSlotDraft.splice(i,1);
+  renderPackageSlotRows();
+};
+window.pkgSlotFieldChanged=function(i,field,val){
+  if(!pkgSlotDraft[i]) return;
+  if(field==="weekday"||field==="durationMin") pkgSlotDraft[i][field]=parseInt(val,10)||0;
+  else pkgSlotDraft[i][field]=val;
+};
+function renderPackageSlotRows(){
+  var box=$("pkSlots"); if(!box) return;
+  var days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  if(!pkgSlotDraft.length){
+    box.innerHTML="<div class='muted' style='font-size:12px;padding:6px 0'>No fixed time slots yet. Add at least one so students can be scheduled.</div>";
+    return;
+  }
+  box.innerHTML=pkgSlotDraft.map(function(s,i){
+    var opts=days.map(function(d,idx){
+      return "<option value='"+idx+"'"+(idx===(+s.weekday||0)?" selected":"")+">"+d+"</option>";
+    }).join("");
+    return "<div style='display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;margin:6px 0;padding:6px;border:1px solid var(--line);border-radius:8px'>"+
+      "<div><label class='f' style='font-size:11px'>Day</label><select onchange=\"pkgSlotFieldChanged("+i+",'weekday',this.value)\">"+opts+"</select></div>"+
+      "<div><label class='f' style='font-size:11px'>Start</label><input type='time' value='"+esc(s.startTime||"")+"' onchange=\"pkgSlotFieldChanged("+i+",'startTime',this.value)\"></div>"+
+      "<div><label class='f' style='font-size:11px'>Minutes</label><input type='number' min='0' max='180' value='"+(+s.durationMin||0)+"' onchange=\"pkgSlotFieldChanged("+i+",'durationMin',this.value)\" style='width:80px'></div>"+
+      "<div style='flex:1;min-width:120px'><label class='f' style='font-size:11px'>Teacher (optional)</label><input value='"+esc(s.teacherName||"")+"' placeholder='e.g. Qari Ahmed' oninput=\"pkgSlotFieldChanged("+i+",'teacherName',this.value)\"></div>"+
+      "<div><label class='f' style='font-size:11px'>Label (optional)</label><input value='"+esc(s.label||"")+"' placeholder='e.g. Evening' oninput=\"pkgSlotFieldChanged("+i+",'label',this.value)\" style='width:110px'></div>"+
+      "<button type='button' class='btn line small' onclick='removePackageSlotRow("+i+")'>Remove</button>"+
+    "</div>";
+  }).join("");
+}
+function pkgSlotsPayload(){
+  return pkgSlotDraft.map(function(s,i){
+    return {label:s.label||"",startTime:s.startTime||"",weekday:+s.weekday||0,durationMin:+s.durationMin||0,teacherName:s.teacherName||"",active:s.active!==false,order:i};
+  });
+}
 window.editPackage=function(id){
   var p=PACKAGES.find(function(x){return x.id===id;}); if(!p) return;
   editingPackageId=id;
   var w=$("pkgFormWrap"); if(w) w.classList.remove("hidden");
   $("pkName").value=p.name||""; $("pkPrice").value=p.price||0; $("pkDays").value=p.days||""; $("pkLen").value=p.classLen||""; if($("pkDur")) $("pkDur").value=packageDuration(p); $("pkSubj").value=p.subjects||""; $("pkRep").value=p.reports||""; $("pkSup").value=p.support||""; if($("pkPop")) $("pkPop").checked=!!p.popular;
+  pkgSlotDraft=(p.slots&&p.slots.length?p.slots:PKG_DEFAULT_SLOTS).map(pkgSlotDraftCopy);
+  renderPackageSlotRows();
   $("pkSaveBtn").textContent="Save Changes";
   if(w) w.scrollIntoView();
   if($("pkName")) $("pkName").focus();
@@ -2767,14 +2815,14 @@ window.togglePackageForm=function(){
   w.classList.toggle("hidden",!opening);
   if(opening){ cancelPackageEdit(); if($("pkName")) $("pkName").focus(); w.scrollIntoView(); }
 };
-window.cancelPackageEdit=function(){ editingPackageId=""; $("pkName").value=""; $("pkPrice").value=45; $("pkDays").value=""; $("pkLen").value=""; if($("pkDur")) $("pkDur").value=30; $("pkSubj").value=""; $("pkRep").value=""; $("pkSup").value=""; if($("pkPop")) $("pkPop").checked=false; $("pkSaveBtn").textContent="Add Package"; var m=$("pkMsg"); if(m) m.textContent=""; };
+window.cancelPackageEdit=function(){ editingPackageId=""; $("pkName").value=""; $("pkPrice").value=45; $("pkDays").value=""; $("pkLen").value=""; if($("pkDur")) $("pkDur").value=30; $("pkSubj").value=""; $("pkRep").value=""; $("pkSup").value=""; if($("pkPop")) $("pkPop").checked=false; pkgSlotDraft=PKG_DEFAULT_SLOTS.map(pkgSlotDraftCopy); renderPackageSlotRows(); $("pkSaveBtn").textContent="Add Package"; var m=$("pkMsg"); if(m) m.textContent=""; };
 window.savePackageForm=async function(){
   var m=$("pkMsg"); m.textContent="Saving...";
   var cur=PACKAGES.find(function(x){return x.id===editingPackageId;});
-  var payload=authPayload({id:editingPackageId||undefined,name:$("pkName").value.trim(),price:+$("pkPrice").value||0,days:$("pkDays").value.trim(),classLen:$("pkLen").value.trim(),durationMin:Math.max(15,Math.min(180,+$("pkDur").value||30)),subjects:$("pkSubj").value.trim(),reports:$("pkRep").value.trim(),support:$("pkSup").value.trim(),popular:!!($("pkPop")&&$("pkPop").checked),active:cur?cur.active!==false:true});
+  var payload=authPayload({id:editingPackageId||undefined,name:$("pkName").value.trim(),price:+$("pkPrice").value||0,days:$("pkDays").value.trim(),classLen:$("pkLen").value.trim(),durationMin:Math.max(15,Math.min(180,+$("pkDur").value||30)),subjects:$("pkSubj").value.trim(),reports:$("pkRep").value.trim(),support:$("pkSup").value.trim(),popular:!!($("pkPop")&&$("pkPop").checked),active:cur?cur.active!==false:true,slots:pkgSlotsPayload()});
   if(!payload.name){ m.textContent="Name required."; return; }
   try{ await rpc("savePackage",payload); m.textContent="✓ Saved — fee plans updated on Home."; cancelPackageEdit(); await loadCatalog(); toast("Packages updated."); }
-  catch(e){ m.textContent="Error: "+e.message; }
+  catch(e){ m.textContent="Error: "+friendlyErr(e); }
 };
 window.togglePackage=async function(id){
   var p=PACKAGES.find(function(x){return x.id===id;}); if(!p) return;
@@ -3326,6 +3374,12 @@ function friendlyErr(e){
   var msg = e && e.message ? String(e.message) : String(e || "Unknown error");
   msg = msg.replace(/^Error:\s*/i, "").trim();
   if (!msg) msg = "Unknown error";
+  if (/email_not_registered/i.test(msg)) return "Email is not registered. Please check the spelling or create an account.";
+  if (/student_id_not_found/i.test(msg)) return "Student ID not found. Check the ID or log in with your email instead.";
+  if (/wrong_password/i.test(msg)) return "Password is wrong. Please try again or use “Forgot password”.";
+  if (/bad_login/i.test(msg)) return "Email/password is incorrect. Please try again.";
+  if (/pending_approval/i.test(msg)) return "Your teacher account is waiting for admin approval.";
+  if (/disabled/i.test(msg)) return "This account is disabled. Please contact the academy.";
   if (/payment_required|402/i.test(msg)) return "Fee payment required before joining class. Please pay your fee voucher first.";
   if (/teacher_course_mismatch|course_mismatch/i.test(msg)) return "This teacher is not assigned to the selected course. Choose an eligible teacher or leave the teacher field blank for automatic assignment.";
   if (/email_required/i.test(msg)) return "Enter an existing parent/student email or provide a new login email.";

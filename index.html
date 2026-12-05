@@ -747,6 +747,12 @@
           <div class="row2"><div><label class="f">Duration per class (min) *</label><input id="pkDur" type="number" min="15" max="180" value="30"></div><div><label class="f">Subjects</label><input id="pkSubj" placeholder="e.g. Hifz / Tajweed"></div></div>
           <div class="row2"><div><label class="f">Reports</label><input id="pkRep" placeholder="e.g. Monthly report + PTM"></div><div><label class="f">Support</label><input id="pkSup" placeholder="e.g. Priority slots"></div></div>
           <div class="row2"><div><label class="f">Featured</label><div style="margin-top:8px"><label style="font-weight:400;font-size:13px"><input id="pkPop" type="checkbox" style="width:auto"> ★ Most popular</label></div></div><div><label class="f">&nbsp;</label><div class="muted" style="font-size:12px">This duration is copied into each booked class.</div></div></div>
+          <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
+            <label class="f">Fixed weekly time slots</label>
+            <p class="muted" style="font-size:12px;margin:2px 0 6px">Students pick one of these times when they choose this package. Add the days and times you teach — classes repeat weekly. Defaults are Mon/Wed/Fri at 17:00.</p>
+            <div id="pkSlots"></div>
+            <button type="button" class="btn line small" onclick="addPackageSlotRow()">+ Add time slot</button>
+          </div>
           <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button class="btn green small" id="pkSaveBtn" onclick="savePackageForm()">Add Package</button><button class="btn line small" onclick="cancelPackageEdit()">Cancel edit</button><span id="pkMsg" class="muted"></span></div>
         </div>
       </div>
