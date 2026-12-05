@@ -130,6 +130,16 @@ function safeImageUrl(u){
   if(/^data:image\//i.test(raw)) return raw;
   return safeUrl(raw);
 }
+function readImageFile(file){
+  return new Promise(function(resolve,reject){
+    if(!file||!/^image\//i.test(file.type)){ reject(new Error("Please choose an image file.")); return; }
+    if(file.size>5*1024*1024){ reject(new Error("Image must be 5 MB or smaller.")); return; }
+    var reader=new FileReader();
+    reader.onload=function(){ resolve(String(reader.result||"")); };
+    reader.onerror=function(){ reject(new Error("Could not read the selected image.")); };
+    reader.readAsDataURL(file);
+  });
+}
 function siteBrand(){ return String((SETTINGS.site||{}).brand||"Noor-E-Quran"); }
 function sectionText(text){
   var year=new Date().getFullYear();
@@ -815,7 +825,7 @@ function renderStatic(){
       (courseKey.indexOf("hifz")>=0||courseKey.indexOf("memor")>=0)?"https://sahalforkids.com/assets/img/photos/hero-2.jpeg":
       (courseKey.indexOf("tajweed")>=0)?"https://www.qurankonnect.com/assets/hero-teacher-DH5-0HGU.jpg":
       "https://www.quraninteractive.com/_next/image?url=%2Fassets%2Fhero%2Ffemale-quran-teacher-for-kids-cover.jpg&w=1200&q=75";
-    d.innerHTML="<img class='course-photo' src='"+coursePhoto+"' alt='"+esc(c.name)+" course lesson' loading='lazy'><div class='course-card-body'><span class='tag'>"+esc(c.level||"")+"</span> <span class='tag'>"+esc(c.dur||"")+"</span><h3>"+esc(c.name)+"</h3><div class='muted'>"+esc(c.desc||"")+"</div><div class='price' style='margin:8px 0'>"+(+c.fee>0?("$"+esc(String(c.fee))+" / month"):"Fee confirmed after registration")+"</div><button class='btn line small'>Learn More →</button></div>";
+    d.innerHTML="<img class='course-photo' src='"+esc(safeImageUrl(c.imageUrl)||coursePhoto)+"' alt='"+esc(c.name)+" course lesson' loading='lazy'><div class='course-card-body'><span class='tag'>"+esc(c.level||"")+"</span> <span class='tag'>"+esc(c.dur||"")+"</span><h3>"+esc(c.name)+"</h3><div class='muted'>"+esc(c.desc||"")+"</div><div class='price' style='margin:8px 0'>"+(+c.fee>0?("$"+esc(String(c.fee))+" / month"):"Fee confirmed after registration")+"</div><button class='btn line small'>Learn More →</button></div>";
     d.querySelector("button").onclick=function(){ showView("register"); var s=$("rgCourse"); if(s) s.value=c.name; };
     cg.appendChild(d);
   });
@@ -826,7 +836,7 @@ function renderStatic(){
     var initials=String(t.name||"?").split(" ").map(function(w){return w[0];}).join("").slice(0,2);
     var d=document.createElement("div"); d.className="card teacher-card";
     var tc=teacherCourseNames(t);
-    var portrait=["https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=240&h=240&fit=crop","https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=240&h=240&fit=crop","https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=240&h=240&fit=crop","https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=240&h=240&fit=crop"][tg.children.length%4];
+    var portrait=safeImageUrl(t.profileImageUrl)||"/assets/img/avatar.png";
     d.innerHTML="<div class='avatar'><img src='"+portrait+"' alt='"+esc(t.name)+"' loading='lazy'></div><h4 style='margin:8px 0 2px'>"+esc(t.name)+"</h4><div><span class='tag'>"+esc(t.tag||"")+"</span>"+(t.gender?" <span class='tag'>"+esc(t.gender)+"</span>":"")+"</div><div class='muted' style='font-size:12px;margin-top:6px'>"+esc(t.spec||"")+"</div>";
     tg.appendChild(d);
   }); if(!tg.children.length){ tg.innerHTML="<div class='card teacher-card'><div class='muted' style='font-size:13px'>Our teachers will appear here once assigned to courses.</div></div>"; } }
@@ -2522,8 +2532,10 @@ function renderMgr(){
   if(mc){
     mc.innerHTML=COURSES.map(function(c){
       return "<div style='border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0;font-size:13px'>"+
+        (c.imageUrl?"<img src='"+esc(safeImageUrl(c.imageUrl))+"' alt='"+esc(c.name)+" course image' style='width:120px;height:68px;object-fit:cover;border-radius:7px;vertical-align:middle;margin:0 8px 6px 0'>":"")+
         "<b>"+esc(c.name)+"</b> — $"+esc(String(c.fee))+"/mo "+(c.active===false?"<span class='pill pending'>HIDDEN</span>":"")+
         "<br><span class='muted'>"+esc(c.desc||"")+"</span><br>"+
+        "<button class='btn line small' onclick=\"editCourseImage('"+c.id+"')\">Update image</button> "+
         iconBtn("editCourse('"+c.id+"')",ICON_EDIT,"Edit course")+" "+
         iconBtn("toggleCourse('"+c.id+"')",(c.active===false?ICON_EYEOFF:ICON_EYE),(c.active===false?"Show course":"Hide course"))+" "+
         iconBtn("delCourse('"+c.id+"')",ICON_TRASH,"Delete course",true)+"</div>";
@@ -2678,9 +2690,16 @@ window.editCourse=function(id){
   editingCourseId=id;
   var w=$("courseFormWrap"); if(w) w.classList.remove("hidden");
   $("mcName").value=c.name||""; $("mcFee").value=c.fee||0; $("mcDur").value=c.dur||""; $("mcLevel").value=c.level||""; $("mcDesc").value=c.desc||"";
+  var image=$("mcImage"), preview=$("mcImagePreview"), previewWrap=$("mcImagePreviewWrap");
+  if(image){ image.value=""; image.dataset.imageUrl=c.imageUrl||""; image.dataset.imageData=""; }
+  if(preview&&previewWrap){ if(c.imageUrl){ preview.src=safeImageUrl(c.imageUrl); previewWrap.classList.remove("hidden"); }else previewWrap.classList.add("hidden"); }
   $("mcSaveBtn").textContent="Save Changes";
   if(w) w.scrollIntoView();
   if($("mcName")) $("mcName").focus();
+};
+window.editCourseImage=function(id){
+  window.editCourse(id);
+  var image=$("mcImage"); if(image){ image.focus(); image.click(); }
 };
 window.toggleCourseForm=function(){
   var w=$("courseFormWrap"); if(!w) return;
@@ -2688,11 +2707,31 @@ window.toggleCourseForm=function(){
   w.classList.toggle("hidden",!opening);
   if(opening){ cancelCourseEdit(); if($("mcName")) $("mcName").focus(); w.scrollIntoView(); }
 };
-window.cancelCourseEdit=function(){ editingCourseId=""; $("mcName").value=""; $("mcFee").value=40; $("mcDur").value=""; $("mcLevel").value=""; $("mcDesc").value=""; $("mcSaveBtn").textContent="Add Course"; var m=$("mcMsg"); if(m) m.textContent=""; };
+window.cancelCourseEdit=function(){ editingCourseId=""; $("mcName").value=""; $("mcFee").value=40; $("mcDur").value=""; $("mcLevel").value=""; $("mcDesc").value=""; var image=$("mcImage"), previewWrap=$("mcImagePreviewWrap"); if(image){image.value="";image.dataset.imageUrl="";image.dataset.imageData="";} if(previewWrap) previewWrap.classList.add("hidden"); $("mcSaveBtn").textContent="Add Course"; var m=$("mcMsg"); if(m) m.textContent=""; };
+window.previewCourseImage=async function(input){
+  var file=input&&input.files&&input.files[0]; if(!file) return;
+  var m=$("mcMsg");
+  try{
+    var data=await readImageFile(file);
+    input.dataset.imageData=data;
+    var preview=$("mcImagePreview"), previewWrap=$("mcImagePreviewWrap");
+    if(preview&&previewWrap){preview.src=data;previewWrap.classList.remove("hidden");}
+    if(m) m.textContent="Image ready. Save the course to upload it.";
+  }catch(e){ input.value=""; input.dataset.imageData=""; if(m) m.textContent=friendlyErr(e); }
+};
 window.saveCourseForm=async function(){
   var m=$("mcMsg"); m.textContent="Saving...";
   var cur=COURSES.find(function(x){return x.id===editingCourseId;});
-  var payload=authPayload({id:editingCourseId||undefined,name:$("mcName").value.trim(),fee:+$("mcFee").value||0,dur:$("mcDur").value.trim(),level:$("mcLevel").value.trim(),desc:$("mcDesc").value.trim(),active:cur?cur.active!==false:true});
+  var image=$("mcImage"), imageUrl=(image&&image.dataset.imageUrl)||"";
+  if(image&&image.dataset.imageData){
+    m.textContent="Uploading course image...";
+    try{
+      var uploaded=await rpc("uploadImage",authPayload({image:image.dataset.imageData,folder:"quranmoallim/courses"}));
+      if(!uploaded||!uploaded.url) throw new Error("The server did not return an image URL.");
+      imageUrl=uploaded.url;
+    }catch(e){ m.textContent="Image upload failed: "+friendlyErr(e); return; }
+  }
+  var payload=authPayload({id:editingCourseId||undefined,name:$("mcName").value.trim(),fee:+$("mcFee").value||0,dur:$("mcDur").value.trim(),level:$("mcLevel").value.trim(),desc:$("mcDesc").value.trim(),imageUrl:imageUrl,active:cur?cur.active!==false:true});
   if(!payload.name){ m.textContent="Name required."; return; }
   try{ await rpc("saveCourse",payload); m.textContent="✓ Saved — live for all visitors."; cancelCourseEdit(); await loadCatalog(); toast("Courses updated."); }
   catch(e){ m.textContent="Error: "+e.message; }
@@ -3335,6 +3374,11 @@ function renderAuth(){
     var sp0=$("setupPanel"); if(sp0) sp0.classList.add("hidden");
     if(out) out.classList.add("hidden"); if(inn) inn.classList.remove("hidden");
     if(who) who.innerHTML="Logged in as <b>"+esc(currentUser.name)+"</b> <span class='pill "+(currentUser.role==="admin"?"paid":"pending")+"'>"+esc(String(currentUser.role||"parent").toUpperCase())+"</span><br><span class='muted'>"+esc(currentUser.email)+"</span>";
+    var profileImage=$("aProfileImage");
+    if(profileImage){
+      profileImage.src=safeImageUrl(currentUser.profileImageUrl||currentUser.defaultAvatar)||"/assets/img/avatar.png";
+      profileImage.onerror=function(){this.onerror=null;this.src="/assets/img/avatar.png";};
+    }
   try{ document.body.classList.toggle("portal-mode", !!(currentUser && ["parent","student","teacher","admin","classroom"].indexOf(currentView)>=0)); }catch(e){}
     try{ var pn=$("aProfName"), pp=$("aProfPhone"), pe=$("aProfEmail"); if(pn) pn.value=currentUser?currentUser.name||"":""; if(pp) pp.value=currentUser?currentUser.phone||"":""; if(pe) pe.value=currentUser?currentUser.email||"":""; }catch(e2){}
     try{ var stw=$("settingsTeacherWrap"); if(stw) stw.classList.toggle("hidden",!(currentUser&&currentUser.role==="teacher")); if(stw&&currentUser&&currentUser.role==="teacher") loadSettingsTeacherProfile(); }catch(e2){}
@@ -3581,6 +3625,23 @@ window.doUpdateProfile=async function(){
     currentUser=r.user; renderAuth();
     if(m) m.textContent="✓ Profile saved.";
   }catch(e){ if(m) m.textContent=friendlyErr(e); }
+};
+window.updateProfileImage=async function(input){
+  var file=input&&input.files&&input.files[0]; if(!file) return;
+  var msg=$("aProfMsg");
+  if(msg) msg.textContent="Preparing image...";
+  try{
+    var image=await readImageFile(file);
+    if(msg) msg.textContent="Uploading profile picture...";
+    var result=await rpc("updateProfileImage",authPayload({image:image}));
+    if(!result||!result.url) throw new Error("The server did not return an image URL.");
+    currentUser.profileImageUrl=result.url;
+    renderAuth();
+    if(msg) msg.textContent="Profile picture updated.";
+  }catch(e){
+    if(msg) msg.textContent="Image upload failed: "+friendlyErr(e);
+    input.value="";
+  }
 };
 window.doRequestReset=async function(){
   var m=$("aFgMsg"); m.textContent="Sending...";

@@ -212,6 +212,8 @@ nav.mainnav{margin-left:0}
 .course-card .price{font-weight:800;color:var(--green)}
 .teacher-card{text-align:center}
 .avatar{width:64px;height:64px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font-weight:800;font-size:22px;color:#fff;background:linear-gradient(135deg,var(--green),var(--dark));border:2px solid var(--gold)}
+.profile-image-editor{display:flex;align-items:center;gap:12px;margin:8px 0 14px}
+.profile-image-editor img{width:76px;height:76px;object-fit:cover;border-radius:50%;border:2px solid var(--gold);background:#f3ead7}
 .tag{display:inline-block;background:#eef7f1;border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:11px;margin:2px}
 label.f{display:block;margin:10px 0 4px;font-weight:700;font-size:13px}
 input,select,textarea{

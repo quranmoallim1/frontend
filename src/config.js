@@ -165,6 +165,7 @@ var RPC = {
   logout: function (o) { return post("/api/auth/logout/", o); },
   changePassword: function (o) { return post("/api/auth/change-password/", o); },
   updateProfile: function (o) { return post("/api/auth/update-profile/", o); },
+  updateProfileImage: function (o) { return post("/api/profile-image/", o); },
   requestReset: function (o) { return post("/api/auth/request-reset/", o); },
   confirmReset: function (o) { return post("/api/auth/confirm-reset/", o); },
   setupNeeded: function (o) { return get("/api/auth/setup-needed/", o); },
