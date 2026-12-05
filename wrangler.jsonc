@@ -4,6 +4,13 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-03",
   "workers_dev": true,
+  // Custom domains for the public site. Cloudflare creates the DNS records and
+  // SSL certificates automatically; the zone (quranmoallim.online) must be in
+  // this account for these to attach.
+  "routes": [
+    { "pattern": "quranmoallim.online", "custom_domain": true },
+    { "pattern": "www.quranmoallim.online", "custom_domain": true }
+  ],
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
