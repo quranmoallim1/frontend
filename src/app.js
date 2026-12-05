@@ -356,7 +356,7 @@ function applyScheduleFormRoleUI(){
     "Your upcoming classes are below.");
 }
 window.switchAdminTab=function(t){
-  var classroomPane=document.getElementById("classroomDashboardPane"); if(classroomPane){ var wasInClassroom=!classroomPane.classList.contains("hidden"); classroomPane.classList.add("hidden"); if(wasInClassroom){ currentView="admin"; try{ location.hash="#/admin"; }catch(e){} } }
+  var classroomPane=document.getElementById("classroomDashboardPane"); if(classroomPane){ var wasInClassroom=!classroomPane.classList.contains("hidden"); classroomPane.classList.add("hidden"); if(wasInClassroom){ currentView="admin"; try{ history.replaceState(null,"","/admin"); }catch(e){} } }
   if(!ADMIN_PANES[t]) t="home";
   currentAdminTab=t;
   var labels={home:"Home",teachers:"Teachers",users:"Users",courses:"Courses",packages:"Packages",reviews:"Reviews",students:"Students",finance:"Student Fees",salaries:"Salaries",classes:"Classes",certificates:"Results",materials:"Materials",feedback:"Feedback",website:"Site Settings"};
@@ -384,7 +384,7 @@ window.switchAdminTab=function(t){
   if(t==="feedback"&&isAdmin()) loadComplaints();
 };
 window.switchTeacherTab=function(t){
-  var classroomPane=document.getElementById("classroomDashboardPane"); if(classroomPane){ var wasInClassroom=!classroomPane.classList.contains("hidden"); classroomPane.classList.add("hidden"); if(wasInClassroom){ currentView="teacher"; try{ location.hash="#/teacher"; }catch(e){} } }
+  var classroomPane=document.getElementById("classroomDashboardPane"); if(classroomPane){ var wasInClassroom=!classroomPane.classList.contains("hidden"); classroomPane.classList.add("hidden"); if(wasInClassroom){ currentView="teacher"; try{ history.replaceState(null,"","/teacher"); }catch(e){} } }
   if(!TEACHER_PANES[t]) t="home";
   currentTeacherTab=t;
   var labels={home:"Home",availability:"Availability",students:"My Students",classes:"Classes",homework:"Homework",quizzes:"Quizzes",salary:"Salary",inbox:"Messages",feedback:"Feedback",materials:"Materials",profile:"My Profile"};
@@ -422,7 +422,7 @@ window.switchTeacherTab=function(t){
   }catch(e){}
 };
 window.switchParentTab=function(t,childId){
-  var classroomPane=document.getElementById("classroomDashboardPane"); if(classroomPane){ var wasInClassroom=!classroomPane.classList.contains("hidden"); classroomPane.classList.add("hidden"); if(wasInClassroom){ currentView="parent"; try{ location.hash="#/parent"; }catch(e){} } }
+  var classroomPane=document.getElementById("classroomDashboardPane"); if(classroomPane){ var wasInClassroom=!classroomPane.classList.contains("hidden"); classroomPane.classList.add("hidden"); if(wasInClassroom){ currentView="parent"; try{ history.replaceState(null,"","/parent"); }catch(e){} } }
   if(!PARENT_PANES[t]) t="children";
   currentParentTab=t;
   if(t==="classes") window.parentScheduleStudentId=childId||"";
@@ -458,7 +458,7 @@ window.switchParentTab=function(t,childId){
   }catch(e){ toast("Could not open this section: "+friendlyErr(e)); }
 };
 window.switchStudentTab=function(t){
-  var classroomPane=document.getElementById("classroomDashboardPane"); if(classroomPane){ var wasInClassroom=!classroomPane.classList.contains("hidden"); classroomPane.classList.add("hidden"); if(wasInClassroom){ currentView="student"; try{ location.hash="#/student"; }catch(e){} } }
+  var classroomPane=document.getElementById("classroomDashboardPane"); if(classroomPane){ var wasInClassroom=!classroomPane.classList.contains("hidden"); classroomPane.classList.add("hidden"); if(wasInClassroom){ currentView="student"; try{ history.replaceState(null,"","/student"); }catch(e){} } }
   if(!STUDENT_PANES[t]) t="home";
   currentStudentTab=t;
   var avIntro=$("avIntro"), avTitle=$("cardAvailability")&&$("cardAvailability").querySelector("h3");
@@ -590,7 +590,7 @@ window.showView=function(name){
       history.replaceState(null,"","/liveclass/"+liveRole);
     }else{
       if(currentUser&&liveClassRoleFromPath()) history.replaceState(null,"","/");
-      location.hash="#/"+name;
+      history.replaceState(null,"","/"+name);
     }
   }catch(e){}
   window.scrollTo(0,0);
@@ -843,7 +843,7 @@ function applyCourseParam(){
     if(!c) return;
     var s=$("rgCourse"); if(s) s.value=c.name;
     var t=$("trialCourseInput"); if(t) t.value=c.name;
-    try{ history.replaceState(null,"",location.pathname+location.hash); }catch(e){}
+    try{ history.replaceState(null,"",location.pathname); }catch(e){}
   }catch(e){}
 }
 function renderStatic(){
@@ -6666,28 +6666,35 @@ function boot(){
   var ic=$("inContact"); if(ic) ic.onchange=function(){ openThread(ic.value); };
   var st=$("showTrans"); if(st) st.onchange=function(){ renderQuran(); };
   window.routeHash=function(){
-    var pathRole=liveClassRoleFromPath();
-    if(pathRole){
-      if(!currentUser){showView("account");return;}
-      var actualRole=liveClassRoleForUser();
-      if(!actualRole){showView("account");return;}
-      if(pathRole!==actualRole){
-        try{history.replaceState(null,"","/liveclass/"+actualRole);}catch(e){}
-      }
-      showView("classroom");
-      return;
+  var path = location.pathname + location.search;
+  var pathRole=liveClassRoleFromPath();
+  if(pathRole){
+    if(!currentUser){showView("account");return;}
+    var actualRole=liveClassRoleForUser();
+    if(!actualRole){showView("account");return;}
+    if(pathRole!==actualRole){
+      try{history.replaceState(null,"","/liveclass/"+actualRole);}catch(e){}
     }
-    var h=""; try{ h=location.hash; }catch(e){}
-    var vm=/verify\/([A-Za-z0-9-]+)/.exec(h);
-    if(vm){ showView("home"); var vi=$("verifyInput"); if(vi){ vi.value=vm[1].toUpperCase(); setTimeout(verifyCertUI,600); } return; }
-    var views=["tregister","register","classroom","parent","student","teacher","admin","account","legal"];
-    for(var i=0;i<views.length;i++){ if(h.indexOf(views[i])>=0){ if(views[i]==="admin"&&currentUser&&currentUser.role==="admin") currentAdminTab="home"; showView(views[i]); return; } }
-    if(h.indexOf("dashboard")>=0){ goPortal(); return; }
-  };
-  try{ window.addEventListener("hashchange",function(){ window.routeHash(); }); }catch(e){}
+    showView("classroom");
+    return;
+  }
+  var views=["tregister","register","classroom","parent","student","teacher","admin","account","legal"];
+  for(var i=0;i<views.length;i++){ 
+    if(path.indexOf("/"+views[i])>=0){ 
+      if(views[i]==="admin"&&currentUser&&currentUser.role==="admin") currentAdminTab="home"; 
+      showView(views[i]); 
+      return; 
+    } 
+  }
+  if(path.indexOf("dashboard")>=0){ goPortal(); return; }
+  showView("home");
+};
+try{ window.addEventListener("popstate",function(){ window.routeHash(); }); }catch(e){}
   try{ window.addEventListener("popstate",function(){ window.routeHash(); }); }catch(e){}
   /* Restore the saved user before opening a direct live-class URL or dashboard route. */
   restoreSession().then(function(){ window.routeHash(); }).catch(function(){ window.routeHash(); });
+  /* Force initial routing so the correct view loads on first page load. */
+  try{ window.routeHash(); }catch(e){}
   }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot);
 else boot();
