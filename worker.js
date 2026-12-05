@@ -122,11 +122,15 @@ function courseSlug(course) {
 function packagesForCourse(packages, course) {
   const slug = courseSlug(course).toLowerCase();
   const name = String(course.name || "").toLowerCase();
-  return packages.filter(function (p) {
+  const matched = packages.filter(function (p) {
     const pid = String(p.courseId || "").toLowerCase();
     const pname = String(p.courseName || "").toLowerCase();
     return (slug && pid === slug) || (name && pname === name);
   });
+  // Packages are often generic (Starter/Basic/Premium) rather than tied to one
+  // course. When nothing is linked to this course, show the general plans so
+  // the page still answers "how much does it cost?".
+  return matched.length ? matched : packages;
 }
 
 function courseImage(course) {
