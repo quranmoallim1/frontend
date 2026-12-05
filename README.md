@@ -23,9 +23,17 @@ This Worker is configured in `wrangler.jsonc`:
   `ASSETS` binding
 - no build step and no framework
 - `assets.directory` is the repository root
-- unknown paths fall back to `index.html` (SPA routing)
-- `_redirects` handles the `/liveclass/*` pages explicitly
+- browser navigations run through `worker.js` before the SPA fallback so
+  server-rendered course and landing-page URLs stay on their requested paths;
+  app routes are passed to the SPA, while unknown extensionless paths return
+  a 404 instead of silently displaying the home view
+- `/assets/*`, `/src/*`, and `/index.html` are served directly without a Worker
+  invocation
+- `_redirects` remains a fallback for the `/liveclass/*` pages
 - a Cron Trigger runs the backend lesson lifecycle every minute
+
+The course CTA uses `/register?course=<slug>` so the selected course is carried
+into registration without a hash-based URL.
 
 ### Automatic deploys with Workers Builds
 
@@ -141,6 +149,12 @@ python -m http.server 8080
 
 Without a backend the site still opens (seed courses/teachers/reviews,
 offline Quran reader) but logins and saving do not work.
+
+Worker routing tests run with Node.js 22:
+
+```bash
+node --test .github/tests/worker-routing.test.mjs
+```
 
 ## Notes
 

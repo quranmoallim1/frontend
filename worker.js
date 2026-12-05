@@ -421,7 +421,7 @@ function shell(opts) {
     '<nav class="nav" aria-label="Main">',
     '<a class="nav-home" href="/">Home</a>',
     '<a class="nav-all" href="/courses">Courses</a>',
-    '<a class="nav-cta" href="/#/register">Register</a>',
+    '<a class="nav-cta" href="/register">Register</a>',
     "</nav></div></header>",
   ].join("");
 
@@ -430,8 +430,8 @@ function shell(opts) {
     "<div>© " + new Date().getFullYear() + " " + esc(opts.site.brand) + " · " + esc(opts.site.tagline) + "</div>",
     '<div class="foot-links">',
     '<a href="/courses">Courses</a>',
-    '<a href="/#/legal">Terms &amp; Conditions</a>',
-    '<a href="/#/legal">Privacy Policy</a>',
+    '<a href="/legal">Terms &amp; Conditions</a>',
+    '<a href="/legal">Privacy Policy</a>',
     opts.site.email ? '<a href="mailto:' + esc(opts.site.email) + '">' + esc(opts.site.email) + "</a>" : "",
     "</div></div></footer>",
   ].join("");
@@ -547,7 +547,7 @@ function renderCoursePage(course, data, site) {
     ],
   };
 
-  const registerHref = "/?course=" + encodeURIComponent(slug) + "#/register";
+  const registerHref = "/register?course=" + encodeURIComponent(slug);
   const whatsappHref = site.whatsapp
     ? "https://wa.me/" + site.whatsapp + "?text=" + encodeURIComponent("Assalamu alaikum, I would like to know more about the " + course.name + " course.")
     : "";
@@ -617,7 +617,7 @@ function renderCoursesIndex(data, site) {
     '<section class="block"><h1 style="font-size:clamp(30px,4vw,42px);margin:0 0 12px;letter-spacing:-.5px">Online Quran Courses</h1>',
     '<p style="color:#5b6b63;max-width:70ch;margin:0 0 8px">Structured, one-to-one Quran classes for children and adults, taught live by qualified male and female teachers. Choose a course below to see the syllabus, plans and timetable.</p></section>',
     courses.length ? '<div class="course-grid">' + cards + "</div>" : '<div class="empty">Course information is being updated. Please check back soon.</div>',
-    '<section class="block" style="margin-top:40px"><div class="cta-band"><div><h2>Not sure where to start?</h2><p>Book a free trial class and we will recommend the right course.</p></div><a class="btn btn-primary" href="/#/register">Book free trial</a></div></section>',
+    '<section class="block" style="margin-top:40px"><div class="cta-band"><div><h2>Not sure where to start?</h2><p>Book a free trial class and we will recommend the right course.</p></div><a class="btn btn-primary" href="/register">Book free trial</a></div></section>',
     "</div>",
   ].join("");
 
@@ -687,7 +687,7 @@ function renderLandingPage(page, site) {
     "<h1>" + esc(page.title) + "</h1>",
     tagline ? '<p class="tagline">' + esc(tagline) + "</p>" : "",
     '<div class="actions">',
-    '<a class="btn btn-primary" href="/#/register">Start free trial</a>',
+    '<a class="btn btn-primary" href="/register">Start free trial</a>',
     whatsappHref ? '<a class="btn btn-ghost" href="' + esc(whatsappHref) + '" rel="noopener" target="_blank">Ask on WhatsApp</a>' : "",
     "</div>",
     "</div>",
@@ -696,7 +696,7 @@ function renderLandingPage(page, site) {
       : '<div class="hero-visual" aria-hidden="true"><span class="hero-glyph">۞</span></div>',
     "</section>",
     bodyText ? '<section class="block"><div class="prose">' + renderBody(page.body) + "</div></section>" : "",
-    '<section class="block"><div class="cta-band"><div><h2>Start learning with ' + esc(site.brand) + '</h2><p>Book a free trial class — no payment needed. We will match you with a teacher and confirm your timezone.</p></div><a class="btn btn-primary" href="/#/register">Book free trial</a></div></section>',
+    '<section class="block"><div class="cta-band"><div><h2>Start learning with ' + esc(site.brand) + '</h2><p>Book a free trial class — no payment needed. We will match you with a teacher and confirm your timezone.</p></div><a class="btn btn-primary" href="/register">Book free trial</a></div></section>',
     "</div>",
   ].join("");
 
@@ -834,6 +834,25 @@ async function cachedPage(request, ctx, build, maxAge) {
 
 /* ------------------------------------------------------------- routing */
 
+const SPA_ROUTES = new Set([
+  "/",
+  "/home",
+  "/register",
+  "/tregister",
+  "/classroom",
+  "/parent",
+  "/student",
+  "/teacher",
+  "/admin",
+  "/account",
+  "/legal",
+  "/dashboard",
+]);
+
+function normalizedPath(pathname) {
+  return pathname.replace(/\/+$/, "").toLowerCase() || "/";
+}
+
 async function handleCoursePage(request, env, ctx, slug) {
   const url = new URL(request.url);
   let data, site;
@@ -876,14 +895,16 @@ async function handleLandingPage(request, env, ctx, slug) {
     pages = await fetchLandingPages(env);
     site = siteContext(env, url, await contentPromise);
   } catch (error) {
-    // Unknown paths should still fall through to the normal SPA fallback.
-    return null;
+    site = siteContext(env, url, null);
+    return htmlResponse(errorPage(site, "The landing pages are temporarily unavailable."), 503, request, 0);
   }
   const wanted = String(slug || "").toLowerCase();
   const page = pages.find(function (p) {
     return landingSlug(p).toLowerCase() === wanted;
   });
-  if (!page) return null;
+  if (!page) {
+    return htmlResponse(notFoundPage(site, "We could not find that page."), 404, request, 60);
+  }
   const canonicalPath = "/" + landingSlug(page) + "/";
   if (url.pathname !== canonicalPath) {
     return redirectResponse(site.origin + canonicalPath, request);
@@ -948,16 +969,21 @@ export default {
         if (match) {
           return await handleCoursePage(request, env, ctx, match[1]);
         }
-        // Top-level SEO landing pages (e.g. /quran-classes-uk/). Anything that
-        // is not an admin-managed page falls through to the SPA fallback.
+        // Top-level SEO landing pages (e.g. /quran-classes-uk/).
         const landing = /^\/([A-Za-z0-9][A-Za-z0-9-]*)\/?$/.exec(url.pathname);
-        if (landing) {
+        if (landing && !SPA_ROUTES.has("/" + landing[1].toLowerCase())) {
           const landingResponse = await handleLandingPage(request, env, ctx, landing[1]);
-          if (landingResponse) return landingResponse;
+          return landingResponse;
         }
       } catch (error) {
         const site = siteContext(env, url, null);
         return htmlResponse(errorPage(site, "Something went wrong while loading this page."), 500, request, 0);
+      }
+
+      const path = normalizedPath(url.pathname);
+      if (!SPA_ROUTES.has(path) && !/\.[a-z0-9]+$/i.test(url.pathname)) {
+        const site = siteContext(env, url, null);
+        return htmlResponse(notFoundPage(site, "We could not find this page."), 404, request, 60);
       }
     }
 

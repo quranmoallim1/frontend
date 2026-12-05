@@ -590,7 +590,7 @@ window.showView=function(name){
       history.replaceState(null,"","/liveclass/"+liveRole);
     }else{
       if(currentUser&&liveClassRoleFromPath()) history.replaceState(null,"","/");
-      history.replaceState(null,"","/"+name);
+      history.replaceState(null,"","/"+name+(name==="register"?location.search:""));
     }
   }catch(e){}
   window.scrollTo(0,0);
@@ -4306,8 +4306,8 @@ async function restoreSession(){
   }catch(e){ authToken=""; currentUser=null; try{localStorage.removeItem("nq_token");}catch(x){} }
   renderAuth();
   if(currentUser){
-    var h=""; try{ h=location.hash; }catch(e){}
-    if(!liveClassRoleFromPath()&&(!h||h==="#/"||h==="#/home"||h.indexOf("account")>=0||h.indexOf("dashboard")>=0||h.indexOf("register")>=0||h.indexOf("legal")>=0)) goPortal();
+    var pathname=(location.pathname||"/").replace(/\/+$/,"").toLowerCase()||"/";
+    if(!liveClassRoleFromPath()&&["/","/home","/account","/dashboard","/register","/legal","/parent","/student","/teacher","/admin","/classroom"].indexOf(pathname)>=0) goPortal();
   }
 }
 
@@ -6666,7 +6666,7 @@ function boot(){
   var ic=$("inContact"); if(ic) ic.onchange=function(){ openThread(ic.value); };
   var st=$("showTrans"); if(st) st.onchange=function(){ renderQuran(); };
   window.routeHash=function(){
-  var path = location.pathname + location.search;
+  var pathname=(location.pathname||"/").replace(/\/+$/,"").toLowerCase()||"/";
   var pathRole=liveClassRoleFromPath();
   if(pathRole){
     if(!currentUser){showView("account");return;}
@@ -6679,15 +6679,15 @@ function boot(){
     return;
   }
   var views=["tregister","register","classroom","parent","student","teacher","admin","account","legal"];
-  for(var i=0;i<views.length;i++){ 
-    if(path.indexOf("/"+views[i])>=0){ 
+  for(var i=0;i<views.length;i++){
+    if(pathname==="/"+views[i]){
       if(views[i]==="admin"&&currentUser&&currentUser.role==="admin") currentAdminTab="home"; 
       showView(views[i]); 
       return; 
-    } 
+    }
   }
-  if(path.indexOf("dashboard")>=0){ goPortal(); return; }
-  showView("home");
+  if(pathname==="/dashboard"||pathname.indexOf("/dashboard/")===0){ goPortal(); return; }
+  if(pathname==="/"||pathname==="/home") showView("home");
 };
 try{ window.addEventListener("popstate",function(){ window.routeHash(); }); }catch(e){}
   try{ window.addEventListener("popstate",function(){ window.routeHash(); }); }catch(e){}
