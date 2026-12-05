@@ -19,7 +19,7 @@
  */
 
 const DEFAULT_API = "https://backend-design-point2.vercel.app";
-const BRAND_FALLBACK = "Noor-E-Quran";
+const BRAND_FALLBACK = "Quran Moallim";
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /* ---------------------------------------------------------------- helpers */
