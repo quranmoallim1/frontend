@@ -282,7 +282,7 @@ var PORTAL_CARDS={
   admin:["cardAdminUsers","cardManage","cardStudents","cardRequests","cardAvailability","cardSched","cardFees","cardCerts","cardPay","cardComplaint","cardMaterial","cardGroup"]
 };var PORTAL_ROLE={parent:"parent",student:"student",teacher:"teacher",admin:"admin"};
 var PARENT_PANES={children:["cardParentKids"],addChild:[],availability:["cardAvailability"],classes:["cardSched","cardGroup"],homework:["cardHw"],quizzes:["cardQuiz"],fees:["cardFees"],certs:["cardCerts"],feedback:["cardComplaint"],materials:["cardMaterial"]};
-var STUDENT_PANES={home:["cardStudentSelf"],availability:["cardAvailability"],classes:["cardSched"],homework:["cardHw"],quizzes:["cardQuiz"],fees:["cardFees"],certs:["cardCerts"],feedback:["cardComplaint"],materials:["cardMaterial"]};
+var STUDENT_PANES={home:["cardStudentSelf"],profile:["cardStudentProfile"],profileImage:["cardStudentProfileImage"],availability:["cardAvailability"],classes:["cardSched"],homework:["cardHw"],quizzes:["cardQuiz"],fees:["cardFees"],certs:["cardCerts"],feedback:["cardComplaint"],materials:["cardMaterial"]};
 var currentParentTab="children";
 var addChildMode=false;
 var currentStudentTab="home";
@@ -324,7 +324,7 @@ var ADMIN_PANES={
   certificates:["cardCerts"],
   materials:["cardMaterial"],
   feedback:["cardComplaint"],
-  website:["cardSiteContact","cardSiteBrand","cardSiteHero","cardSitePolicy","cardSiteNews","cardSiteSteps","cardSiteFaq","cardSiteSlots","cardSitePages"]
+  website:["cardSiteContact","cardSiteBrand","cardSiteHero","cardSitePolicy","cardSiteNews","cardSiteSteps","cardSiteFaq","cardSiteSlots","cardSitePages","cardSiteProfile"]
 };
 var TEACHER_PANES={
   home:[],
@@ -3167,6 +3167,25 @@ window.openSiteSettingsModal=function(key){
 window.closeSiteSettingsModal=function(){
   var ov=$("siteSettingsModal"); if(ov) ov.classList.add("hidden");
 };
+window.updateProfileImage=async function(){
+  var m=$("profileMsg")||$("profileSettingsMsg"), rpc="profileImage";
+  var url=$("profileImageUrl")?.$("profileImageUrl").value||"";
+  if(m) m.textContent="Updating...";
+  try{
+    var r=await rpc("profileImage",{image:url});
+    if(!r||!r.url){ if(m) m.textContent="Image upload failed."; return; }
+    SETTINGS.profileImageUrl=r.url;
+    SETTINGS.profileImageVisible=true;
+    $("profileImageUrl").value=r.url;
+    $("profileSettingsMsg").textContent="Profile image updated.";
+    $("profileImageVisible").checked=true;
+    toast("Profile image updated.");
+    closeSiteSettingsModal();
+  }catch(e){
+    if(m) m.textContent="Error: "+(e.message||"Unknown error");
+  }
+};
+
 window.saveSiteSettingsModal=async function(){
   var ov=$("siteSettingsModal"); if(!ov) return;
   var key=ov.dataset.editorKey;
@@ -3390,6 +3409,9 @@ function renderAuth(){
     if(currentUser) fetchNotifs();
     if(adm) adm.classList.toggle("hidden",!isAdmin());
     if(isAdmin()) loadAdminUsers();
+    var studentProfileName=$("studentProfileName"), studentProfileEmail=$("studentProfileEmail");
+    if(studentProfileName) studentProfileName.textContent=currentUser.name||"";
+    if(studentProfileEmail) studentProfileEmail.textContent=currentUser.email||"";
   }else{
     if(out) out.classList.remove("hidden"); if(inn) inn.classList.add("hidden");
     if(adm) adm.classList.add("hidden");
@@ -3403,6 +3425,7 @@ function renderAuth(){
   function ensureDashboardProfileImageControls(){
     if(!currentUser) return;
     document.querySelectorAll(".portal-wrap .dash-main").forEach(function(main){
+        if(main.closest("#view-student")) return;
         if(main.querySelector(".dashboard-profile-image")) return;
       var widget=document.createElement("div");
       widget.className="profile-image-editor dashboard-profile-image";
