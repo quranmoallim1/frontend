@@ -1,19 +1,639 @@
 /**
  * Cloudflare Worker for the NoorQuran frontend.
  *
- * Two jobs:
+ * Three jobs:
  *   1. serve the static site from the assets binding
- *   2. run the lesson lifecycle every minute through a Cron Trigger
+ *   2. render crawlable SEO pages for courses (/courses and /courses/<slug>)
+ *      plus /sitemap.xml and /robots.txt
+ *   3. run the lesson lifecycle every minute through a Cron Trigger
  *
- * The Vercel Hobby plan rejects per-minute crons, so this Worker is the
- * per-minute scheduler. Configure it with:
+ * Configure it with:
  *
  *   BACKEND_CRON_URL  https://<backend-host>/api/cron/lesson-lifecycle/
+ *   BACKEND_API_URL   https://<backend-host>          (public API used by pages)
+ *   SITE_ORIGIN       https://quranmoallim.online     (canonical/OG origin)
  *   CRON_SECRET       the same value set on the Vercel backend
  *
  * Set CRON_SECRET as a secret, never in wrangler.jsonc:
  *   npx wrangler secret put CRON_SECRET
  */
+
+const DEFAULT_API = "https://backend-design-point2.vercel.app";
+const BRAND_FALLBACK = "Noor-E-Quran";
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/* ---------------------------------------------------------------- helpers */
+
+function esc(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function safeUrl(value) {
+  const url = String(value || "").trim();
+  return /^https:\/\//i.test(url) ? url : "";
+}
+
+function truncate(value, max) {
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  if (text.length <= max) return text;
+  return text.slice(0, max - 1).replace(/\s+\S*$/, "") + "…";
+}
+
+function paragraphs(value) {
+  return String(value || "")
+    .split(/\n{2,}/)
+    .map(function (part) { return part.trim(); })
+    .filter(Boolean)
+    .map(function (part) { return "<p>" + esc(part).replace(/\n/g, "<br>") + "</p>"; })
+    .join("");
+}
+
+function bullets(value) {
+  return String(value || "")
+    .split(/\r?\n/)
+    .map(function (line) { return line.replace(/^[-*•]\s*/, "").trim(); })
+    .filter(Boolean);
+}
+
+function asList(data) {
+  if (Array.isArray(data)) return data;
+  if (data && Array.isArray(data.results)) return data.results;
+  return [];
+}
+
+function formatTime(value) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(value || "").trim());
+  if (!match) return String(value || "").trim();
+  let hour = parseInt(match[1], 10);
+  const suffix = hour >= 12 ? "PM" : "AM";
+  hour = hour % 12 || 12;
+  return hour + ":" + match[2] + " " + suffix;
+}
+
+function jsonLd(data) {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+function apiBase(env) {
+  return String(env.BACKEND_API_URL || DEFAULT_API).replace(/\/+$/, "");
+}
+
+async function fetchJson(api, path) {
+  const response = await fetch(api + path, {
+    headers: { accept: "application/json" },
+    cf: { cacheTtl: 300, cacheEverything: true },
+  });
+  if (!response.ok) throw new Error(path + " responded " + response.status);
+  return response.json();
+}
+
+async function loadData(env) {
+  const api = apiBase(env);
+  const contentPromise = fetchJson(api, "/api/content/").catch(function () { return null; });
+  const packagesPromise = fetchJson(api, "/api/packages/").catch(function () { return []; });
+  const courses = asList(await fetchJson(api, "/api/courses/"));
+  return {
+    content: await contentPromise,
+    packages: asList(await packagesPromise).filter(function (p) { return p.active !== false; }),
+    courses: courses.filter(function (c) { return c.active !== false; }),
+  };
+}
+
+function siteContext(env, url, content) {
+  const settings = (content && content.settings) || {};
+  const contact = settings.contact || {};
+  const site = settings.site || {};
+  return {
+    origin: String(env.SITE_ORIGIN || url.origin).replace(/\/+$/, ""),
+    brand: site.brand || BRAND_FALLBACK,
+    email: contact.email || "",
+    phone: contact.display || "",
+    whatsapp: String(contact.whatsapp || "").replace(/[^\d]/g, ""),
+    tagline: site.tagline || "Learn Quran Online",
+  };
+}
+
+function courseSlug(course) {
+  return String(course.slug || course.id || "").trim();
+}
+
+function packagesForCourse(packages, course) {
+  const slug = courseSlug(course).toLowerCase();
+  const name = String(course.name || "").toLowerCase();
+  return packages.filter(function (p) {
+    const pid = String(p.courseId || "").toLowerCase();
+    const pname = String(p.courseName || "").toLowerCase();
+    return (slug && pid === slug) || (name && pname === name);
+  });
+}
+
+function courseImage(course) {
+  return safeUrl(course.imageUrl || course.image_url || "");
+}
+
+function courseDescription(course) {
+  return truncate(course.metaDescription || course.desc || "", 160);
+}
+
+function pageTitle(course, site) {
+  return course.metaTitle || (course.name + " Course Online | " + site.brand);
+}
+
+/* ---------------------------------------------------------------- styles */
+
+const PAGE_CSS = `
+:root{--green:#0d5c46;--green-2:#0f7a5c;--gold:#c9a227;--ink:#13251e;--muted:#5b6b63;--line:#e3e9e5;--bg:#f6faf7}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+.wrap{width:min(1080px,calc(100% - 40px));margin:0 auto}
+.site-header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.header-in{display:flex;align-items:center;gap:18px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--green);letter-spacing:.2px}
+.brand-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--green),var(--green-2));color:#fff;display:grid;place-items:center;font-size:18px}
+.nav{margin-left:auto;display:flex;align-items:center;gap:20px;font-size:14px;font-weight:600}
+.nav a{color:#31443b}
+.nav a:hover{color:var(--green)}
+.nav .nav-cta{background:var(--green);color:#fff;padding:8px 16px;border-radius:999px}
+.nav .nav-cta:hover{background:var(--green-2);color:#fff}
+main{padding:28px 0 64px}
+.crumbs{font-size:13px;color:var(--muted);margin:0 0 18px}
+.crumbs a{color:var(--green)}
+.crumbs span{color:var(--muted)}
+.hero{display:grid;grid-template-columns:1.35fr .9fr;gap:38px;align-items:center;margin-bottom:42px}
+.hero h1{font-size:clamp(30px,4vw,44px);line-height:1.12;margin:0 0 14px;letter-spacing:-.5px}
+.hero .tagline{font-size:17px;color:var(--muted);margin:0 0 20px;max-width:56ch}
+.facts{display:flex;flex-wrap:wrap;gap:10px;padding:0;margin:0 0 24px;list-style:none}
+.facts li{background:var(--bg);border:1px solid var(--line);color:#2c4439;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600}
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:12px 22px;font-weight:700;font-size:15px;border:1.5px solid transparent;cursor:pointer;transition:.15s}
+.btn-primary{background:var(--green);color:#fff}
+.btn-primary:hover{background:var(--green-2)}
+.btn-ghost{border-color:var(--line);color:var(--green);background:#fff}
+.btn-ghost:hover{border-color:var(--green)}
+.hero-visual{border-radius:18px;overflow:hidden;aspect-ratio:16/11;background:linear-gradient(135deg,#0d5c46,#12795c 60%,#1a9370);display:grid;place-items:center;box-shadow:0 18px 40px -22px rgba(13,92,70,.55)}
+.hero-visual img{width:100%;height:100%;object-fit:cover}
+.hero-glyph{color:rgba(255,255,255,.9);font-size:84px;line-height:1}
+section.block{margin:0 0 44px}
+section.block h2{font-size:24px;margin:0 0 14px;letter-spacing:-.2px}
+.prose p{margin:0 0 14px;color:#33453c}
+.learn{display:grid;grid-template-columns:1fr 1fr;gap:10px 26px;padding:0;margin:0;list-style:none}
+.learn li{position:relative;padding-left:26px;color:#33453c}
+.learn li:before{content:"✓";position:absolute;left:0;top:0;color:var(--green-2);font-weight:800}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.plan{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff;position:relative}
+.plan.popular{border-color:var(--green);box-shadow:0 14px 30px -24px rgba(13,92,70,.5)}
+.plan .pop{position:absolute;top:-11px;right:14px;background:var(--gold);color:#2a2200;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px}
+.plan h3{margin:0 0 4px;font-size:17px}
+.plan .price{font-size:24px;font-weight:800;color:var(--green);margin:6px 0 10px}
+.plan .price small{font-size:13px;font-weight:600;color:var(--muted)}
+.plan ul{list-style:none;padding:0;margin:0;font-size:13px;color:var(--muted)}
+.plan ul li{padding:3px 0;border-top:1px dashed var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none}
+.chips li{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;color:#2c4439}
+.cta-band{background:linear-gradient(135deg,#0d5c46,#12795c);border-radius:18px;padding:34px;color:#fff;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
+.cta-band h2{margin:0 0 6px;font-size:24px;color:#fff}
+.cta-band p{margin:0;color:rgba(255,255,255,.85)}
+.cta-band .btn-primary{background:#fff;color:var(--green)}
+.cta-band .btn-primary:hover{background:#eaf5ef}
+.related{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.related a{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff;transition:.15s}
+.related a:hover{border-color:var(--green);transform:translateY(-2px)}
+.related b{display:block;margin-bottom:4px;color:var(--green)}
+.related span{font-size:13px;color:var(--muted)}
+.course-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.course-card{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;display:flex;flex-direction:column;transition:.15s}
+.course-card:hover{border-color:var(--green);transform:translateY(-3px);box-shadow:0 18px 34px -28px rgba(13,92,70,.55)}
+.course-card .thumb{aspect-ratio:16/9;background:linear-gradient(135deg,#0d5c46,#12795c);display:grid;place-items:center;color:rgba(255,255,255,.85);font-size:44px}
+.course-card .thumb img{width:100%;height:100%;object-fit:cover}
+.course-card .body{padding:18px;display:flex;flex-direction:column;flex:1}
+.course-card h2{font-size:18px;margin:0 0 6px}
+.course-card p{font-size:13.5px;color:var(--muted);margin:0 0 14px;flex:1}
+.course-card .meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.course-card .meta span{font-size:11px;font-weight:700;color:var(--green);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+.course-card .more{font-weight:700;color:var(--green);font-size:14px}
+.site-footer{border-top:1px solid var(--line);background:var(--bg);padding:34px 0;color:var(--muted);font-size:13.5px}
+.foot-in{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;align-items:center}
+.foot-links{display:flex;flex-wrap:wrap;gap:18px}
+.foot-links a:hover{color:var(--green)}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--muted)}
+.error-page{max-width:560px;margin:80px auto;text-align:center}
+.error-page h1{font-size:30px;margin:0 0 10px}
+.error-page p{color:var(--muted)}
+@media(max-width:820px){
+  .hero{grid-template-columns:1fr;gap:24px}
+  .hero-visual{max-width:520px}
+  .learn{grid-template-columns:1fr}
+  .nav{gap:12px}
+  .nav .nav-home{display:none}
+}
+@media(max-width:560px){
+  .nav .nav-all{display:none}
+  .header-in{height:58px}
+  .cta-band{padding:26px}
+}
+`;
+
+/* ---------------------------------------------------------------- layout */
+
+function shell(opts) {
+  const head = [
+    "<!DOCTYPE html>",
+    '<html lang="en">',
+    "<head>",
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    "<title>" + esc(opts.title) + "</title>",
+    '<meta name="description" content="' + esc(opts.description) + '">',
+    '<link rel="canonical" href="' + esc(opts.canonical) + '">',
+    '<meta name="robots" content="' + esc(opts.robots || "index, follow") + '">',
+    '<meta property="og:type" content="website">',
+    '<meta property="og:site_name" content="' + esc(opts.site.brand) + '">',
+    '<meta property="og:title" content="' + esc(opts.title) + '">',
+    '<meta property="og:description" content="' + esc(opts.description) + '">',
+    '<meta property="og:url" content="' + esc(opts.canonical) + '">',
+    opts.image ? '<meta property="og:image" content="' + esc(opts.image) + '">' : "",
+    '<meta name="twitter:card" content="' + (opts.image ? "summary_large_image" : "summary") + '">',
+    '<meta name="twitter:title" content="' + esc(opts.title) + '">',
+    '<meta name="twitter:description" content="' + esc(opts.description) + '">',
+    opts.image ? '<meta name="twitter:image" content="' + esc(opts.image) + '">' : "",
+    opts.structured ? '<script type="application/ld+json">' + jsonLd(opts.structured) + "</script>" : "",
+    "<style>" + PAGE_CSS + "</style>",
+    "</head>",
+  ].join("");
+
+  const nav = [
+    '<header class="site-header"><div class="wrap header-in">',
+    '<a class="brand" href="/"><span class="brand-mark">۞</span><span>' + esc(opts.site.brand) + "</span></a>",
+    '<nav class="nav" aria-label="Main">',
+    '<a class="nav-home" href="/">Home</a>',
+    '<a class="nav-all" href="/courses">Courses</a>',
+    '<a class="nav-cta" href="/#/register">Register</a>',
+    "</nav></div></header>",
+  ].join("");
+
+  const footer = [
+    '<footer class="site-footer"><div class="wrap foot-in">',
+    "<div>© " + new Date().getFullYear() + " " + esc(opts.site.brand) + " · " + esc(opts.site.tagline) + "</div>",
+    '<div class="foot-links">',
+    '<a href="/courses">Courses</a>',
+    '<a href="/#/legal">Terms &amp; Conditions</a>',
+    '<a href="/#/legal">Privacy Policy</a>',
+    opts.site.email ? '<a href="mailto:' + esc(opts.site.email) + '">' + esc(opts.site.email) + "</a>" : "",
+    "</div></div></footer>",
+  ].join("");
+
+  return head + "<body>" + nav + "<main>" + opts.body + "</main>" + footer + "</body></html>";
+}
+
+/* ---------------------------------------------------------- course page */
+
+function packagesMarkup(packages, course) {
+  const list = packagesForCourse(packages, course);
+  if (!list.length) {
+    const fee = +course.fee > 0
+      ? "<p><strong>$" + esc(course.fee) + " / month</strong> — fee confirmed at registration.</p>"
+      : "<p>Fee is confirmed after registration.</p>";
+    return '<div class="empty">' + fee + "</div>";
+  }
+  return '<div class="plans">' + list.map(function (p) {
+    const price = +p.price > 0
+      ? "$" + esc(p.price) + " <small>/ month</small>"
+      : "Fee on request";
+    const rows = [
+      p.days ? "Days: " + esc(p.days) : "",
+      p.classLen ? "Class: " + esc(p.classLen) : "",
+      p.subjects ? "Subjects: " + esc(p.subjects) : "",
+      p.reports ? "Reports: " + esc(p.reports) : "",
+      p.support ? "Support: " + esc(p.support) : "",
+    ].filter(Boolean);
+    return '<div class="plan' + (p.popular ? " popular" : "") + '">' +
+      (p.popular ? '<span class="pop">Most popular</span>' : "") +
+      "<h3>" + esc(p.name) + "</h3>" +
+      '<div class="price">' + price + "</div>" +
+      (rows.length ? "<ul>" + rows.map(function (r) { return "<li>" + r + "</li>"; }).join("") + "</ul>" : "") +
+      "</div>";
+  }).join("") + "</div>";
+}
+
+function timetableMarkup(packages, course) {
+  const seen = {};
+  const labels = [];
+  packagesForCourse(packages, course).forEach(function (p) {
+    (p.slots || []).forEach(function (slot) {
+      if (slot.active === false) return;
+      const day = DAYS[+slot.weekday];
+      const time = formatTime(slot.startTime);
+      if (!day || !time) return;
+      const label = day + " " + time + (+slot.durationMin ? " · " + slot.durationMin + " min" : "");
+      if (seen[label]) return;
+      seen[label] = true;
+      labels.push(label);
+    });
+  });
+  if (!labels.length) return "";
+  return '<section class="block"><h2>Sample timetable</h2><ul class="chips">' +
+    labels.slice(0, 10).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") +
+    "</ul></section>";
+}
+
+function renderCoursePage(course, data, site) {
+  const slug = courseSlug(course);
+  const canonical = site.origin + "/courses/" + slug;
+  const description = courseDescription(course);
+  const tagline = course.tagline || course.desc || ("Live one-to-one " + course.name + " classes with qualified teachers.");
+  const image = courseImage(course);
+
+  // Guarantee some crawlable body copy even before the admin fills the overview.
+  const overview = course.overview || course.desc ||
+    ("Our " + course.name + " course is taught live, one-to-one, by qualified male and female Quran teachers. " +
+     "Lessons are scheduled around your timezone and progress is tracked for parents in the online portal.");
+
+  const outcomes = bullets(course.outcomes);
+  const related = data.courses.filter(function (c) { return courseSlug(c) !== slug; }).slice(0, 4);
+
+  const facts = [
+    course.level ? "Level: " + course.level : "",
+    course.dur ? "Duration: " + course.dur : "",
+    +course.fee > 0 ? "$" + course.fee + " / month" : "",
+  ].filter(Boolean);
+
+  const plan = {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    name: course.name,
+    description: description,
+    url: canonical,
+    inLanguage: "en",
+    provider: { "@type": "EducationalOrganization", name: site.brand, url: site.origin },
+  };
+  if (course.level) plan.educationalLevel = course.level;
+  if (image) plan.image = image;
+  plan.hasCourseInstance = [{
+    "@type": "CourseInstance",
+    courseMode: "online",
+    courseWorkload: course.dur || "Flexible schedule",
+  }];
+  if (+course.fee > 0) {
+    plan.offers = {
+      "@type": "Offer",
+      price: String(course.fee),
+      priceCurrency: "USD",
+      category: "Monthly subscription",
+      availability: "https://schema.org/InStock",
+      url: canonical,
+    };
+  }
+  const breadcrumbs = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: site.origin + "/" },
+      { "@type": "ListItem", position: 2, name: "Courses", item: site.origin + "/courses" },
+      { "@type": "ListItem", position: 3, name: course.name, item: canonical },
+    ],
+  };
+
+  const registerHref = "/?course=" + encodeURIComponent(slug) + "#/register";
+  const whatsappHref = site.whatsapp
+    ? "https://wa.me/" + site.whatsapp + "?text=" + encodeURIComponent("Assalamu alaikum, I would like to know more about the " + course.name + " course.")
+    : "";
+
+  const body = [
+    '<div class="wrap">',
+    '<p class="crumbs"><a href="/">Home</a> <span>›</span> <a href="/courses">Courses</a> <span>›</span> <span>' + esc(course.name) + "</span></p>",
+    '<section class="hero">',
+    "<div>",
+    "<h1>" + esc(course.name) + " Course</h1>",
+    '<p class="tagline">' + esc(tagline) + "</p>",
+    facts.length ? "<ul class=\"facts\">" + facts.map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + "</ul>" : "",
+    '<div class="actions">',
+    '<a class="btn btn-primary" href="' + esc(registerHref) + '">Start free trial</a>',
+    whatsappHref ? '<a class="btn btn-ghost" href="' + esc(whatsappHref) + '" rel="noopener" target="_blank">Ask on WhatsApp</a>' : "",
+    "</div>",
+    "</div>",
+    image
+      ? '<div class="hero-visual"><img src="' + esc(image) + '" alt="' + esc(course.name) + ' online course" loading="eager"></div>'
+      : '<div class="hero-visual" aria-hidden="true"><span class="hero-glyph">۞</span></div>',
+    "</section>",
+    '<section class="block"><h2>About this course</h2><div class="prose">' + paragraphs(overview) + "</div></section>",
+    outcomes.length
+      ? '<section class="block"><h2>What you will learn</h2><ul class="learn">' + outcomes.map(function (o) { return "<li>" + esc(o) + "</li>"; }).join("") + "</ul></section>"
+      : "",
+    '<section class="block"><h2>Plans &amp; fees</h2>' + packagesMarkup(data.packages, course) + "</section>",
+    timetableMarkup(data.packages, course),
+    '<section class="block"><div class="cta-band"><div><h2>Start your ' + esc(course.name) + ' journey</h2><p>Book a free trial class — no payment needed. We will match you with a teacher and confirm your timezone.</p></div><a class="btn btn-primary" href="' + esc(registerHref) + '">Book free trial</a></div></section>',
+    related.length
+      ? '<section class="block"><h2>Other courses</h2><div class="related">' + related.map(function (c) {
+          return '<a href="/courses/' + esc(courseSlug(c)) + '"><b>' + esc(c.name) + "</b><span>" + esc(truncate(c.tagline || c.desc || "Live online classes", 90)) + "</span></a>";
+        }).join("") + "</div></section>"
+      : "",
+    "</div>",
+  ].join("");
+
+  return shell({
+    title: pageTitle(course, site),
+    description: description || tagline,
+    canonical: canonical,
+    image: image,
+    site: site,
+    body: body,
+    structured: [plan, breadcrumbs],
+  });
+}
+
+/* ---------------------------------------------------------- course index */
+
+function renderCoursesIndex(data, site) {
+  const canonical = site.origin + "/courses";
+  const courses = data.courses;
+  const cards = courses.map(function (c) {
+    const img = courseImage(c);
+    const meta = [c.level, c.dur].filter(Boolean).map(function (m) { return "<span>" + esc(m) + "</span>"; }).join("");
+    return '<a class="course-card" href="/courses/' + esc(courseSlug(c)) + '">' +
+      '<div class="thumb">' + (img ? '<img src="' + esc(img) + '" alt="' + esc(c.name) + ' course" loading="lazy">' : "۞") + "</div>" +
+      '<div class="body"><h2>' + esc(c.name) + "</h2>" +
+      "<p>" + esc(c.tagline || c.desc || ("Live online " + c.name + " classes with qualified teachers.")) + "</p>" +
+      (meta ? '<div class="meta">' + meta + "</div>" : "") +
+      '<span class="more">View course →</span></div></a>';
+  }).join("");
+
+  const body = [
+    '<div class="wrap">',
+    '<p class="crumbs"><a href="/">Home</a> <span>›</span> <span>Courses</span></p>',
+    '<section class="block"><h1 style="font-size:clamp(30px,4vw,42px);margin:0 0 12px;letter-spacing:-.5px">Online Quran Courses</h1>',
+    '<p style="color:#5b6b63;max-width:70ch;margin:0 0 8px">Structured, one-to-one Quran classes for children and adults, taught live by qualified male and female teachers. Choose a course below to see the syllabus, plans and timetable.</p></section>',
+    courses.length ? '<div class="course-grid">' + cards + "</div>" : '<div class="empty">Course information is being updated. Please check back soon.</div>',
+    '<section class="block" style="margin-top:40px"><div class="cta-band"><div><h2>Not sure where to start?</h2><p>Book a free trial class and we will recommend the right course.</p></div><a class="btn btn-primary" href="/#/register">Book free trial</a></div></section>',
+    "</div>",
+  ].join("");
+
+  const itemList = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    itemListElement: courses.map(function (c, i) {
+      return {
+        "@type": "ListItem",
+        position: i + 1,
+        name: c.name,
+        url: site.origin + "/courses/" + courseSlug(c),
+      };
+    }),
+  };
+
+  return shell({
+    title: "Online Quran Courses | " + site.brand,
+    description: "Browse online Quran courses for kids and adults: Noorani Qaida, Nazra, Hifz, Tajweed and more. Live one-to-one classes with qualified teachers.",
+    canonical: canonical,
+    site: site,
+    body: body,
+    structured: itemList,
+  });
+}
+
+/* ------------------------------------------------------ sitemap + robots */
+
+function renderSitemap(data, site) {
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = [
+    { loc: site.origin + "/", priority: "1.0", changefreq: "weekly" },
+    { loc: site.origin + "/courses", priority: "0.9", changefreq: "weekly" },
+  ].concat(data.courses.map(function (c) {
+    return { loc: site.origin + "/courses/" + courseSlug(c), priority: "0.8", changefreq: "monthly" };
+  }));
+  return '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+    urls.map(function (u) {
+      return "<url><loc>" + esc(u.loc) + "</loc><lastmod>" + today +
+        "</lastmod><changefreq>" + u.changefreq + "</changefreq><priority>" + u.priority + "</priority></url>";
+    }).join("") +
+    "</urlset>";
+}
+
+function renderRobots(site) {
+  return [
+    "User-agent: *",
+    "Allow: /",
+    "Disallow: /liveclass/",
+    "",
+    "Sitemap: " + site.origin + "/sitemap.xml",
+    "",
+  ].join("\n");
+}
+
+/* ------------------------------------------------------------- responses */
+
+function responseHeaders(extra) {
+  const headers = new Headers(extra || {});
+  headers.set("x-content-type-options", "nosniff");
+  return headers;
+}
+
+function htmlResponse(html, status, request, maxAge) {
+  const isHead = request && request.method === "HEAD";
+  const ttl = maxAge == null ? 300 : maxAge;
+  const headers = responseHeaders({
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "public, max-age=" + ttl + ", s-maxage=" + ttl + ", stale-while-revalidate=86400",
+  });
+  return new Response(isHead ? null : html, { status: status || 200, headers: headers });
+}
+
+function textResponse(text, status, contentType, request, maxAge) {
+  const isHead = request && request.method === "HEAD";
+  const ttl = maxAge == null ? 300 : maxAge;
+  const headers = responseHeaders({
+    "content-type": contentType || "text/plain; charset=utf-8",
+    "cache-control": "public, max-age=" + ttl + ", s-maxage=" + ttl,
+  });
+  return new Response(isHead ? null : text, { status: status || 200, headers: headers });
+}
+
+function notFoundPage(site, message) {
+  return shell({
+    title: "Page not found | " + site.brand,
+    description: "The page you were looking for could not be found.",
+    canonical: site.origin + "/courses",
+    robots: "noindex, follow",
+    site: site,
+    body: '<div class="wrap"><div class="error-page"><h1>Page not found</h1><p>' +
+      esc(message || "We could not find that course.") +
+      '</p><p><a class="btn btn-primary" href="/courses">Browse all courses</a></p></div></div>',
+  });
+}
+
+function errorPage(site, message) {
+  return shell({
+    title: "Temporarily unavailable | " + site.brand,
+    description: "This page is temporarily unavailable. Please try again shortly.",
+    canonical: site.origin + "/courses",
+    robots: "noindex, nofollow",
+    site: site,
+    body: '<div class="wrap"><div class="error-page"><h1>Please try again shortly</h1><p>' +
+      esc(message || "We could not load this page right now.") +
+      '</p><p><a class="btn btn-primary" href="/courses">Browse all courses</a></p></div></div>',
+  });
+}
+
+/* ------------------------------------------------------------ cache layer */
+
+async function cachedPage(request, ctx, build, maxAge) {
+  const url = new URL(request.url);
+  // A private cache key so we never collide with asset responses.
+  const key = new Request(url.origin + url.pathname + "?__ssr=1", { method: "GET" });
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  if (cache) {
+    try {
+      const hit = await cache.match(key);
+      if (hit) return hit;
+    } catch (error) { /* cache unavailable — render live */ }
+  }
+  const html = await build();
+  const response = htmlResponse(html, 200, request, maxAge);
+  if (cache && ctx && typeof ctx.waitUntil === "function") {
+    try { ctx.waitUntil(cache.put(key, response.clone())); } catch (error) { /* ignore */ }
+  }
+  return response;
+}
+
+/* ------------------------------------------------------------- routing */
+
+async function handleCoursePage(request, env, ctx, slug) {
+  const url = new URL(request.url);
+  let data, site;
+  try {
+    data = await loadData(env);
+    site = siteContext(env, url, data.content);
+  } catch (error) {
+    site = siteContext(env, url, null);
+    return htmlResponse(errorPage(site, "The course pages are temporarily unavailable."), 503, request, 0);
+  }
+  const wanted = String(slug || "").toLowerCase();
+  const course = data.courses.find(function (c) {
+    return courseSlug(c).toLowerCase() === wanted;
+  });
+  if (!course) {
+    return htmlResponse(notFoundPage(site, "We could not find that course. It may have been renamed or removed."), 404, request, 60);
+  }
+  return cachedPage(request, ctx, function () { return renderCoursePage(course, data, site); }, 300);
+}
+
+async function handleCoursesIndex(request, env, ctx) {
+  const url = new URL(request.url);
+  let data, site;
+  try {
+    data = await loadData(env);
+    site = siteContext(env, url, data.content);
+  } catch (error) {
+    site = siteContext(env, url, null);
+    return htmlResponse(errorPage(site, "The course directory is temporarily unavailable."), 503, request, 0);
+  }
+  return cachedPage(request, ctx, function () { return renderCoursesIndex(data, site); }, 300);
+}
 
 async function runLessonLifecycle(env) {
   const url = String(env.BACKEND_CRON_URL || "").trim();
@@ -43,7 +663,36 @@ async function runLessonLifecycle(env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const method = request.method.toUpperCase();
+    const isRead = method === "GET" || method === "HEAD";
+
+    if (isRead) {
+      try {
+        if (url.pathname === "/robots.txt") {
+          // robots.txt needs the live origin; no backend call required.
+          const site = siteContext(env, url, null);
+          return textResponse(renderRobots(site), 200, "text/plain; charset=utf-8", request, 3600);
+        }
+        if (url.pathname === "/sitemap.xml" || url.pathname === "/sitemap") {
+          // cachedPage renders HTML headers; use a dedicated text cache path.
+          const sitemapRequest = request;
+          return await handleSitemapText(sitemapRequest, env, ctx);
+        }
+        if (url.pathname === "/courses" || url.pathname === "/courses/") {
+          return await handleCoursesIndex(request, env, ctx);
+        }
+        const match = /^\/courses\/([A-Za-z0-9_-]+)\/?$/.exec(url.pathname);
+        if (match) {
+          return await handleCoursePage(request, env, ctx, match[1]);
+        }
+      } catch (error) {
+        const site = siteContext(env, url, null);
+        return htmlResponse(errorPage(site, "Something went wrong while loading this page."), 500, request, 0);
+      }
+    }
+
     return env.ASSETS.fetch(request);
   },
 
@@ -51,3 +700,29 @@ export default {
     ctx.waitUntil(runLessonLifecycle(env));
   },
 };
+
+async function handleSitemapText(request, env, ctx) {
+  const url = new URL(request.url);
+  let data, site;
+  try {
+    data = await loadData(env);
+    site = siteContext(env, url, data.content);
+  } catch (error) {
+    site = siteContext(env, url, null);
+    data = { courses: [], packages: [], content: null };
+  }
+  const xml = renderSitemap(data, site);
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const key = new Request(url.origin + "/sitemap.xml?__ssr=1", { method: "GET" });
+  if (cache) {
+    try {
+      const hit = await cache.match(key);
+      if (hit) return hit;
+    } catch (error) { /* ignore */ }
+  }
+  const response = textResponse(xml, 200, "application/xml; charset=utf-8", request, 600);
+  if (cache && ctx && typeof ctx.waitUntil === "function") {
+    try { ctx.waitUntil(cache.put(key, response.clone())); } catch (error) { /* ignore */ }
+  }
+  return response;
+}

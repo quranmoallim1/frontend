@@ -24,7 +24,11 @@
   "vars": {
     // Production backend used by the site (see src/config.js). Change this
     // if you move the backend to a different domain.
-    "BACKEND_CRON_URL": "https://backend-design-point2.vercel.app/api/cron/lesson-lifecycle/"
+    "BACKEND_CRON_URL": "https://backend-design-point2.vercel.app/api/cron/lesson-lifecycle/",
+    // Public API used to render the SEO course pages.
+    "BACKEND_API_URL": "https://backend-design-point2.vercel.app",
+    // Canonical origin for /courses pages, sitemap and Open Graph URLs.
+    "SITE_ORIGIN": "https://quranmoallim.online"
   },
   "observability": {
     "enabled": true
