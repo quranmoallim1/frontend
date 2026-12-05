@@ -23,6 +23,7 @@ jobs:
           node-version: "22"
       - name: Check JavaScript syntax
         run: |
+          node --check worker.js
           node --check src/config.js
           node --check src/app.js
           node --check src/startup-wizard.js

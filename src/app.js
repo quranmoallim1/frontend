@@ -851,8 +851,8 @@ function renderStatic(){
       (courseKey.indexOf("hifz")>=0||courseKey.indexOf("memor")>=0)?"https://sahalforkids.com/assets/img/photos/hero-2.jpeg":
       (courseKey.indexOf("tajweed")>=0)?"https://www.qurankonnect.com/assets/hero-teacher-DH5-0HGU.jpg":
       "https://www.quraninteractive.com/_next/image?url=%2Fassets%2Fhero%2Ffemale-quran-teacher-for-kids-cover.jpg&w=1200&q=75";
-    d.innerHTML="<img class='course-photo' src='"+esc(safeImageUrl(c.imageUrl)||coursePhoto)+"' alt='"+esc(c.name)+" course lesson' loading='lazy'><div class='course-card-body'><span class='tag'>"+esc(c.level||"")+"</span> <span class='tag'>"+esc(c.dur||"")+"</span><h3>"+esc(c.name)+"</h3><div class='muted'>"+esc(c.desc||"")+"</div><div class='price' style='margin:8px 0'>"+(+c.fee>0?("$"+esc(String(c.fee))+" / month"):"Fee confirmed after registration")+"</div><button class='btn line small'>View Course →</button></div>";
-    d.querySelector("button").onclick=function(){ window.location.assign("/courses/"+encodeURIComponent(c.slug||c.id)); };
+    var courseHref="/courses/"+encodeURIComponent(c.slug||c.id||"");
+    d.innerHTML="<img class='course-photo' src='"+esc(safeImageUrl(c.imageUrl)||coursePhoto)+"' alt='"+esc(c.name)+" course lesson' loading='lazy'><div class='course-card-body'><span class='tag'>"+esc(c.level||"")+"</span> <span class='tag'>"+esc(c.dur||"")+"</span><h3>"+esc(c.name)+"</h3><div class='muted'>"+esc(c.desc||"")+"</div><div class='price' style='margin:8px 0'>"+(+c.fee>0?("$"+esc(String(c.fee))+" / month"):"Fee confirmed after registration")+"</div><a class='btn line small' href='"+esc(courseHref)+"'>View Course →</a></div>";
     cg.appendChild(d);
   });
     if(!cg.children.length) cg.innerHTML="<div class='muted'>Course information is being updated. Please check back soon.</div>";
