@@ -341,8 +341,8 @@
         </div>
         <h4 style="margin:14px 0 6px">Update profile</h4>
         <div class="profile-image-editor">
-          <img id="aProfileImage" src="/assets/img/avatar.png" alt="Profile picture">
-          <div><label class="f" for="aProfileImageFile">Profile picture</label><input id="aProfileImageFile" type="file" accept="image/*" onchange="updateProfileImage(this)"><p class="muted" style="font-size:12px;margin:4px 0">Choose an image up to 5 MB.</p></div>
+          <img id="aProfileImage" class="user-profile-image" src="/assets/img/avatar.png" alt="Profile picture">
+          <div><label class="f" for="aProfileImageFile">Profile picture</label><input id="aProfileImageFile" class="user-profile-image-input" type="file" accept="image/*" onchange="updateProfileImage(this)"><p class="muted" style="font-size:12px;margin:4px 0">Choose an image up to 5 MB.</p><span class="profile-image-status muted" role="status"></span></div>
         </div>
         <div class="row2"><div><label class="f">Full name</label><input id="aProfName" placeholder="e.g. Ahmed Khan"></div><div><label class="f">WhatsApp number</label><input id="aProfPhone" placeholder="+92 ..."></div></div>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center"><button class="btn line small" onclick="doUpdateProfile()">Save profile</button><span id="aProfMsg" class="muted"></span></div>

@@ -130,6 +130,13 @@ function safeImageUrl(u){
   if(/^data:image\//i.test(raw)) return raw;
   return safeUrl(raw);
 }
+function setProfileImageUrl(url){
+  var src=safeImageUrl(url)||"/assets/img/avatar.png";
+  document.querySelectorAll(".user-profile-image").forEach(function(image){
+    image.src=src;
+    image.onerror=function(){this.onerror=null;this.src="/assets/img/avatar.png";};
+  });
+}
 function readImageFile(file){
   return new Promise(function(resolve,reject){
     if(!file||!/^image\//i.test(file.type)){ reject(new Error("Please choose an image file.")); return; }
@@ -3354,6 +3361,7 @@ function syncHomeHeaderActions(){
 }
 function renderAuth(){
   var out=$("authLoggedOut"), inn=$("authLoggedIn"), who=$("authWho"), adm=$("adminUsersWrap");
+  ensureDashboardProfileImageControls();
   var accountTitle=$("accountCard")&&$("accountCard").querySelector("h3");
   if(accountTitle) accountTitle.textContent=currentUser?"Your account":"Login to your account";
   var siteSettings=$("siteSettingsWrap"); if(siteSettings) siteSettings.classList.toggle("hidden",!!currentUser);
@@ -3374,11 +3382,7 @@ function renderAuth(){
     var sp0=$("setupPanel"); if(sp0) sp0.classList.add("hidden");
     if(out) out.classList.add("hidden"); if(inn) inn.classList.remove("hidden");
     if(who) who.innerHTML="Logged in as <b>"+esc(currentUser.name)+"</b> <span class='pill "+(currentUser.role==="admin"?"paid":"pending")+"'>"+esc(String(currentUser.role||"parent").toUpperCase())+"</span><br><span class='muted'>"+esc(currentUser.email)+"</span>";
-    var profileImage=$("aProfileImage");
-    if(profileImage){
-      profileImage.src=safeImageUrl(currentUser.profileImageUrl||currentUser.defaultAvatar)||"/assets/img/avatar.png";
-      profileImage.onerror=function(){this.onerror=null;this.src="/assets/img/avatar.png";};
-    }
+    setProfileImageUrl(currentUser.profileImageUrl||currentUser.defaultAvatar);
   try{ document.body.classList.toggle("portal-mode", !!(currentUser && ["parent","student","teacher","admin","classroom"].indexOf(currentView)>=0)); }catch(e){}
     try{ var pn=$("aProfName"), pp=$("aProfPhone"), pe=$("aProfEmail"); if(pn) pn.value=currentUser?currentUser.name||"":""; if(pp) pp.value=currentUser?currentUser.phone||"":""; if(pe) pe.value=currentUser?currentUser.email||"":""; }catch(e2){}
     try{ var stw=$("settingsTeacherWrap"); if(stw) stw.classList.toggle("hidden",!(currentUser&&currentUser.role==="teacher")); if(stw&&currentUser&&currentUser.role==="teacher") loadSettingsTeacherProfile(); }catch(e2){}
@@ -3395,6 +3399,20 @@ function renderAuth(){
     ["aLoginMsg","aFgMsg","aChMsg"].forEach(function(id){ var el=$(id); if(el) el.textContent=""; });
 
     try{ var pg1=$("acctPageNotifs"); if(pg1) pg1.innerHTML="<span class='muted'>Login to see notifications.</span>"; }catch(e2){}
+  }
+  function ensureDashboardProfileImageControls(){
+    if(!currentUser) return;
+    document.querySelectorAll(".portal-wrap .dash-main").forEach(function(main){
+        if(main.querySelector(".dashboard-profile-image")) return;
+      var widget=document.createElement("div");
+      widget.className="profile-image-editor dashboard-profile-image";
+      widget.innerHTML="<img class='user-profile-image' src='/assets/img/avatar.png' alt='Profile picture'>"+
+        "<div><b>Profile picture</b><p class='muted' style='font-size:12px;margin:4px 0'>Update the picture shown on your account.</p>"+
+        "<label class='f'>Change picture</label>"+
+        "<input class='user-profile-image-input' type='file' accept='image/*' aria-label='Choose a new profile picture' onchange='updateProfileImage(this)'>"+
+        "<span class='profile-image-status muted' role='status'></span></div>";
+      main.insertBefore(widget,main.firstChild);
+    });
   }
   renderTeacherPanel();
   if(currentUser&&$("myRegs")) loadMyRegs();
@@ -3628,18 +3646,21 @@ window.doUpdateProfile=async function(){
 };
 window.updateProfileImage=async function(input){
   var file=input&&input.files&&input.files[0]; if(!file) return;
+  var editor=input.closest(".profile-image-editor");
+  var status=editor&&editor.querySelector(".profile-image-status");
   var msg=$("aProfMsg");
-  if(msg) msg.textContent="Preparing image...";
+  function setStatus(text){ if(status) status.textContent=text; if(msg) msg.textContent=text; }
+  setStatus("Preparing image...");
   try{
     var image=await readImageFile(file);
-    if(msg) msg.textContent="Uploading profile picture...";
+    setStatus("Uploading profile picture...");
     var result=await rpc("updateProfileImage",authPayload({image:image}));
     if(!result||!result.url) throw new Error("The server did not return an image URL.");
     currentUser.profileImageUrl=result.url;
-    renderAuth();
-    if(msg) msg.textContent="Profile picture updated.";
+    setProfileImageUrl(result.url);
+    setStatus("Profile picture updated.");
   }catch(e){
-    if(msg) msg.textContent="Image upload failed: "+friendlyErr(e);
+    setStatus("Image upload failed: "+friendlyErr(e));
     input.value="";
   }
 };
