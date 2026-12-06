@@ -249,9 +249,16 @@ function siteContext(env, url, content) {
   return {
     origin: String(env.SITE_ORIGIN || url.origin).replace(/\/+$/, ""),
     brand: site.brand || BRAND_FALLBACK,
+    logoDarkUrl: safeUrl(site.logoDarkUrl || site.logoUrl),
+    logoLightUrl: safeUrl(site.logoLightWithTextUrl || site.logoUrl),
     email: contact.email || "",
     phone: contact.display || "",
     whatsapp: String(contact.whatsapp || "").replace(/[^\d]/g, ""),
+    facebook: safeUrl(contact.facebook),
+    youtube: safeUrl(contact.youtube),
+    instagram: safeUrl(contact.instagram),
+    tiktok: safeUrl(contact.tiktok),
+    linkedin: safeUrl(contact.linkedin),
     tagline: site.tagline || "Learn Quran Online",
   };
 }
@@ -296,15 +303,26 @@ body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Robot
 a{color:inherit;text-decoration:none}
 img{max-width:100%;display:block}
 .wrap{width:min(1080px,calc(100% - 40px));margin:0 auto}
-.site-header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.header-in{display:flex;align-items:center;gap:18px;height:64px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--green);letter-spacing:.2px}
-.brand-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--green),var(--green-2));color:#fff;display:grid;place-items:center;font-size:18px}
-.nav{margin-left:auto;display:flex;align-items:center;gap:20px;font-size:14px;font-weight:600}
-.nav a{color:#31443b}
-.nav a:hover{color:var(--green)}
-.nav .nav-cta{background:var(--green);color:#fff;padding:8px 16px;border-radius:999px}
-.nav .nav-cta:hover{background:var(--green-2);color:#fff}
+.site-header{position:sticky;top:0;z-index:100;background:#fff;box-shadow:0 2px 12px rgba(14,55,35,.08)}
+.topbar{background:#fff}
+.langbar{min-height:34px;display:flex;align-items:center;background:#03472e}
+.langbar-in{width:100%;max-width:1460px;margin:0 auto;padding:3px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top-contact-group{display:flex;align-items:center;gap:20px;min-width:0}
+.top-contact{display:inline-flex;align-items:center;gap:6px;color:#e8f3ee;font-size:12px;line-height:1.4;white-space:nowrap;text-decoration:none}
+.top-contact:hover{color:#fff;text-decoration:underline}
+.lang-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#e8edf2;padding:6px 10px;border-radius:8px;font-weight:600;font-size:12px;white-space:nowrap}
+.lang-globe{width:15px;height:15px;display:block;flex:0 0 auto}
+.topbar-in{max-width:1460px;margin:0 auto;padding:5px 22px;min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#073d2d;letter-spacing:.2px;text-decoration:none;min-width:0}
+.brand-mark{width:64px;height:64px;display:grid;place-items:center;background:linear-gradient(145deg,#edf4ee,#dcebe2);color:#07583b;box-shadow:inset 0 0 0 1px rgba(7,88,59,.08);font-size:32px;flex:0 0 auto}
+.brand-mark.has-site-logo{width:auto;min-width:0;max-width:220px;height:64px;background:none;box-shadow:none}
+.brand-copy{min-width:0}
+.brand-copy strong{display:block;font:700 25px/1.1 Georgia,serif;color:#073d2d}
+.brand-copy small{display:block;color:#68796f;font-size:11px;font-weight:500;letter-spacing:.4px}
+.top-actions,.top-auth{display:flex;align-items:center;gap:8px}
+.top-auth-btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid #07583b;background:#07583b;color:#fff;padding:12px 22px;border-radius:24px;font-weight:800;font-size:12px;line-height:1;text-decoration:none;white-space:nowrap;box-shadow:0 3px 9px rgba(7,88,59,.12)}
+.top-auth-btn:hover{background:#0b6b4f}
+.brand-mark img,.home-footer-brand>span img{display:block;width:auto;height:100%;max-width:100%;object-fit:contain}
 main{padding:28px 0 64px}
 .crumbs{font-size:13px;color:var(--muted);margin:0 0 18px}
 .crumbs a{color:var(--green)}
@@ -364,10 +382,23 @@ section.block h2{font-size:24px;margin:0 0 14px;letter-spacing:-.2px}
 .course-card .meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .course-card .meta span{font-size:11px;font-weight:700;color:var(--green);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 9px}
 .course-card .more{font-weight:700;color:var(--green);font-size:14px}
-.site-footer{border-top:1px solid var(--line);background:var(--bg);padding:34px 0;color:var(--muted);font-size:13.5px}
-.foot-in{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;align-items:center}
-.foot-links{display:flex;flex-wrap:wrap;gap:18px}
-.foot-links a:hover{color:var(--green)}
+.home-footer{background:#00472d;color:#fff;margin-top:24px}
+.home-footer-main{max-width:1450px;margin:auto;padding:18px 28px;display:grid;grid-template-columns:1.2fr 1.6fr 1fr 1.1fr;gap:22px;align-items:center}
+.home-footer-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.home-footer-brand>span{font-size:42px;color:#e6c65c}
+.home-footer-brand>span.has-site-logo{width:auto;max-width:220px;height:64px;display:flex;align-items:center;flex:0 0 auto}
+.home-footer-brand b{font:700 25px Georgia,serif;display:block}
+.home-footer-brand small{color:#f0d56d}
+.home-footer-links,.home-footer-connect{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0}
+.home-footer-links>b,.home-footer-connect>b{margin-bottom:2px}
+.home-footer a{color:#fff;text-decoration:none;font-size:12px}
+.home-footer a:hover{text-decoration:underline}
+.home-social-icons{display:flex;gap:10px;flex-wrap:wrap}
+.home-social-icons a{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#087a4c}
+.home-social-icons svg{width:16px;height:16px}
+.home-footer-tag{text-align:right;color:#f2d35d;font:italic 18px Georgia,serif}
+.home-footer-bottom{border-top:1px solid #ffffff40;padding:10px 4%;display:flex;justify-content:space-between;gap:8px;font-size:11px}
+.home-footer-bottom a{font-size:11px}
 .empty{border:1px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--muted)}
 .error-page{max-width:560px;margin:80px auto;text-align:center}
 .error-page h1{font-size:30px;margin:0 0 10px}
@@ -376,12 +407,22 @@ section.block h2{font-size:24px;margin:0 0 14px;letter-spacing:-.2px}
   .hero{grid-template-columns:1fr;gap:24px}
   .hero-visual{max-width:520px}
   .learn{grid-template-columns:1fr}
-  .nav{gap:12px}
-  .nav .nav-home{display:none}
+  .home-footer-main{grid-template-columns:1fr 1fr}
+  .home-footer-brand,.home-footer-tag{grid-column:1/-1}
+  .home-footer-tag{text-align:left}
 }
 @media(max-width:560px){
-  .nav .nav-all{display:none}
-  .header-in{height:58px}
+  .topbar-in{min-height:58px;padding:5px 12px;gap:8px}
+  .brand{gap:5px}
+  .brand-mark{width:36px;height:36px;font-size:22px}
+  .brand-mark.has-site-logo{width:auto;max-width:140px;height:42px}
+  .brand-copy strong{font-size:clamp(16px,5vw,19px)}
+  .brand-copy small{font-size:9px}
+  .top-auth{gap:5px}
+  .top-auth-btn{padding:9px 10px;font-size:10px}
+  .home-footer-main{grid-template-columns:1fr;padding:20px}
+  .home-footer-brand,.home-footer-tag{grid-column:auto}
+  .home-footer-bottom{flex-direction:column}
   .cta-band{padding:26px}
 }
 `;
@@ -415,25 +456,67 @@ function shell(opts) {
     "</head>",
   ].join("");
 
+  const phoneHref = String(opts.site.phone || "").replace(/[^\d+]/g, "");
+  const headerMark = opts.site.logoDarkUrl
+    ? '<span class="brand-mark has-site-logo"><img src="' + esc(opts.site.logoDarkUrl) + '" alt="Academy logo"></span>'
+    : '<span class="brand-mark" aria-hidden="true">۞</span>';
+  const footerMark = opts.site.logoLightUrl
+    ? '<span class="has-site-logo"><img src="' + esc(opts.site.logoLightUrl) + '" alt="Academy logo"></span>'
+    : '<span aria-hidden="true">۞</span>';
+  const socialLinks = [
+    opts.site.whatsapp ? {
+      href: "https://wa.me/" + opts.site.whatsapp,
+      label: "WhatsApp",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg>',
+    } : null,
+    opts.site.facebook ? {
+      href: opts.site.facebook,
+      label: "Facebook",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>',
+    } : null,
+    opts.site.youtube ? {
+      href: opts.site.youtube,
+      label: "YouTube",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><path d="m9.75 15.02 5.75-3.27-5.75-3.27z"/></svg>',
+    } : null,
+    opts.site.instagram ? {
+      href: opts.site.instagram,
+      label: "Instagram",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/></svg>',
+    } : null,
+    opts.site.tiktok ? {
+      href: opts.site.tiktok,
+      label: "TikTok",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>',
+    } : null,
+    opts.site.linkedin ? {
+      href: opts.site.linkedin,
+      label: "LinkedIn",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>',
+    } : null,
+  ].filter(Boolean).map(function (social) {
+    return '<a href="' + esc(social.href) + '" aria-label="' + esc(social.label) + '" title="' + esc(social.label) + '" rel="noopener noreferrer" target="_blank">' + social.svg + "</a>";
+  }).join("");
   const nav = [
-    '<header class="site-header"><div class="wrap header-in">',
-    '<a class="brand" href="/"><span class="brand-mark">۞</span><span>' + esc(opts.site.brand) + "</span></a>",
-    '<nav class="nav" aria-label="Main">',
-    '<a class="nav-home" href="/">Home</a>',
-    '<a class="nav-all" href="/courses">Courses</a>',
-    '<a class="nav-cta" href="/register">Register</a>',
-    "</nav></div></header>",
+    '<header class="site-header public-shell-header"><div class="topbar">',
+    '<div class="langbar"><div class="langbar-in"><div class="top-contact-group">',
+    opts.site.email ? '<a class="top-contact" href="mailto:' + esc(opts.site.email) + '"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>' + esc(opts.site.email) + "</a>" : "",
+    opts.site.phone ? '<a class="top-contact" href="tel:' + esc(phoneHref) + '"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>' + esc(opts.site.phone) + "</a>" : "",
+    '</div><span class="lang-btn" aria-label="Site language: English"><svg class="lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>EN</span></div></div>',
+    '<div class="topbar-in"><a class="brand" href="/" aria-label="' + esc(opts.site.brand) + ' homepage">',
+    headerMark + '<span class="brand-copy"><strong>' + esc(opts.site.brand) + "</strong><small>" + esc(opts.site.tagline) + "</small></span></a>",
+    '<div class="top-actions"><nav class="top-auth" aria-label="Account">',
+    '<a class="top-auth-btn" href="/account">Login</a><a class="top-auth-btn" href="/register">Register</a>',
+    "</nav></div></div></div></header>",
   ].join("");
 
   const footer = [
-    '<footer class="site-footer"><div class="wrap foot-in">',
-    "<div>© " + new Date().getFullYear() + " " + esc(opts.site.brand) + " · " + esc(opts.site.tagline) + "</div>",
-    '<div class="foot-links">',
-    '<a href="/courses">Courses</a>',
-    '<a href="/legal">Terms &amp; Conditions</a>',
-    '<a href="/legal">Privacy Policy</a>',
-    opts.site.email ? '<a href="mailto:' + esc(opts.site.email) + '">' + esc(opts.site.email) + "</a>" : "",
-    "</div></div></footer>",
+    '<footer class="home-footer public-site-footer"><div class="home-footer-main">',
+    '<div class="home-footer-brand">' + footerMark + '<div><b>' + esc(opts.site.brand) + "</b><small>" + esc(opts.site.tagline) + "</small></div></div>",
+    '<div class="home-footer-links"><b>Explore</b><a href="/#home-about-inline">About Us</a><a href="/#home-testimonial">Testimonials</a><a href="/#sec-faq">FAQs</a><a href="/tregister">Join as a Teacher</a></div>',
+    '<div class="home-footer-connect"><b>Connect With Us</b><div class="home-social-icons">' + socialLinks + "</div></div>",
+    '<div class="home-footer-tag">Spreading the Light of Quran<br>Across the World</div>',
+    "</div><div class=\"home-footer-bottom\"><span>© " + new Date().getFullYear() + " " + esc(opts.site.brand) + ". All rights reserved.</span><span><a href=\"/legal\">Privacy Policy</a>　|　<a href=\"/legal\">Terms &amp; Conditions</a></span></div></footer>",
   ].join("");
 
   return head + "<body>" + nav + "<main>" + opts.body + "</main>" + footer + "</body></html>";

@@ -3478,6 +3478,17 @@ window.fillLandingForm=function(){
   var p=LANDING_PAGES.find(function(x){return landingPageKey(x)===id;});
   if($("lpTitle")) $("lpTitle").value=p?(p.title||""):"";
   if($("lpTagline")) $("lpTagline").value=p?(p.tagline||""):"";
+  var imageInput=$("lpImageFile"), imagePreview=$("lpImagePreview"), imagePreviewWrap=$("lpImagePreviewWrap");
+  var imageUrl=p?(p.imageUrl||""):"";
+  if(imageInput){ imageInput.value=""; imageInput.dataset.imageUrl=imageUrl; imageInput.dataset.imageData=""; }
+  if(imagePreview&&imagePreviewWrap){
+    var previewUrl=safeImageUrl(imageUrl);
+    if(previewUrl){ imagePreview.src=previewUrl; imagePreviewWrap.classList.remove("hidden"); }
+    else{ imagePreview.removeAttribute("src"); imagePreviewWrap.classList.add("hidden"); }
+  }
+  var clearImageBtn=$("lpImageClearBtn");
+  if(clearImageBtn) clearImageBtn.classList.toggle("hidden",!imageUrl);
+  var imageMsg=$("lpImageMsg"); if(imageMsg) imageMsg.textContent="";
   rteSet("lpBody", p?(p.body||""):"");
   if($("lpMetaTitle")) $("lpMetaTitle").value=p?(p.metaTitle||""):"";
   if($("lpMetaDesc")) $("lpMetaDesc").value=p?(p.metaDescription||""):"";
@@ -3487,27 +3498,80 @@ window.fillLandingForm=function(){
   var m=$("lpMsg");
   if(m) m.textContent=p?(!rteIsBlank(p.body)?"Live and indexable.":"Empty - page is live but noindex until you add body text."):"";
 };
+window.previewLandingImage=async function(input){
+  var file=input&&input.files&&input.files[0]; if(!file) return;
+  var msg=$("lpImageMsg");
+  if(msg) msg.textContent="Preparing image...";
+  try{
+    var data=await readImageFile(file);
+    input.dataset.imageData=data;
+    var preview=$("lpImagePreview"), previewWrap=$("lpImagePreviewWrap");
+    if(preview&&previewWrap){ preview.src=data; previewWrap.classList.remove("hidden"); }
+    var clearImageBtn=$("lpImageClearBtn"); if(clearImageBtn) clearImageBtn.classList.remove("hidden");
+    if(msg) msg.textContent="Image ready. Save the page to upload it to Cloudinary.";
+  }catch(e){
+    input.value="";
+    input.dataset.imageData="";
+    if(msg) msg.textContent=friendlyErr(e);
+  }
+};
+window.clearLandingImage=function(){
+  var input=$("lpImageFile"), preview=$("lpImagePreview"), previewWrap=$("lpImagePreviewWrap");
+  if(input){ input.value=""; input.dataset.imageUrl=""; input.dataset.imageData=""; }
+  if(preview) preview.removeAttribute("src");
+  if(previewWrap) previewWrap.classList.add("hidden");
+  var clearImageBtn=$("lpImageClearBtn"); if(clearImageBtn) clearImageBtn.classList.add("hidden");
+  var msg=$("lpImageMsg"); if(msg) msg.textContent="Featured image removed. Save the page to apply this change.";
+};
 window.saveLandingUI=async function(){
   var sel=$("lpSelect"); if(!sel||!sel.value) return;
-  var m=$("lpMsg"); if(m) m.textContent="Saving...";
+  var m=$("lpMsg"), saveBtn=$("lpSaveBtn");
+  if(saveBtn&&saveBtn.disabled) return;
   rteSync("lpBody");
+  var imageInput=$("lpImageFile");
+  var imageData=(imageInput&&imageInput.dataset.imageData)||"";
+  var uploadPending=!!imageData;
+  var payload=authPayload({
+    id:sel.value,
+    title:$("lpTitle").value.trim(),
+    tagline:$("lpTagline").value.trim(),
+    body:$("lpBody").value,
+    imageUrl:(imageInput&&imageInput.dataset.imageUrl)||"",
+    metaTitle:$("lpMetaTitle").value.trim(),
+    metaDescription:$("lpMetaDesc").value.trim(),
+    keywords:$("lpKeywords")?$("lpKeywords").value.trim():"",
+    active:$("lpActive").checked
+  });
+  if(saveBtn) saveBtn.disabled=true;
   try{
-    await rpc("saveLandingPage",authPayload({
-      id: sel.value,
-      title: $("lpTitle").value.trim(),
-      tagline: $("lpTagline").value.trim(),
-      body: $("lpBody").value,
-      metaTitle: $("lpMetaTitle").value.trim(),
-      metaDescription: $("lpMetaDesc").value.trim(),
-      keywords: $("lpKeywords")?$("lpKeywords").value.trim():"",
-      active: $("lpActive").checked
-    }));
+    if(imageData){
+      if(m) m.textContent="Uploading featured image to Cloudinary...";
+      var uploaded=await rpc("uploadImage",authPayload({
+        image:imageData,
+        folder:"quranmoallim/landing-pages"
+      }));
+      if(!uploaded||!/^https:\/\//i.test(uploaded.url||"")){
+        throw new Error("The server did not return a secure image URL.");
+      }
+      uploadPending=false;
+      payload.imageUrl=uploaded.url;
+      if(sel.value===payload.id&&imageInput.dataset.imageData===imageData){
+        imageInput.dataset.imageUrl=uploaded.url;
+        imageInput.dataset.imageData="";
+      }
+    }
+    if(m) m.textContent="Saving...";
+    await rpc("saveLandingPage",payload);
     var lp=await rpc("listLandingPages",{});
     if(lp&&lp.landingPages instanceof Array) LANDING_PAGES=lp.landingPages;
     renderLandingAdmin();
     var fresh=$("lpMsg"); if(fresh) fresh.textContent="✓ Saved — page content is live.";
     toast("Landing page saved.");
-  }catch(e){ if(m) m.textContent="Error: "+e.message; }
+  }catch(e){
+    if(m) m.textContent=uploadPending?"Image upload failed: "+friendlyErr(e):"Error: "+friendlyErr(e);
+  }finally{
+    if(saveBtn) saveBtn.disabled=false;
+  }
 };
 
 /* ---------- accounts ---------- */

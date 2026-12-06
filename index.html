@@ -870,6 +870,17 @@
         <p class="muted" style="font-size:12px;margin:4px 0 0">Pages like /quran-classes-uk/. Use the toolbar to add headings, lists and links. A page stays noindex until it has body text.</p>
         <div class="row2"><div><label class="f">Page</label><select id="lpSelect" onchange="fillLandingForm()"></select></div><div><label class="f">H1 title</label><input id="lpTitle"></div></div>
         <label class="f">Tagline (optional)</label><input id="lpTagline" maxlength="200">
+        <label class="f" for="lpImageFile">Featured image</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input id="lpImageFile" type="file" accept="image/*" class="hidden" onchange="previewLandingImage(this)">
+          <button type="button" class="btn line small" onclick="document.getElementById('lpImageFile').click()">Choose featured image</button>
+          <button type="button" class="btn line small hidden" id="lpImageClearBtn" onclick="clearLandingImage()">Remove image</button>
+          <span id="lpImageMsg" class="muted" role="status"></span>
+        </div>
+        <p class="muted" style="font-size:12px;margin:4px 0">Choose an image up to 5 MB. It will upload to Cloudinary when you save the page.</p>
+        <div id="lpImagePreviewWrap" class="hidden" style="margin:8px 0">
+          <img id="lpImagePreview" alt="Featured image preview" style="width:200px;max-width:100%;height:120px;object-fit:cover;border-radius:8px">
+        </div>
         <label class="f">Body</label>
         <div class="rte" data-rte-for="lpBody">
           <div class="rte-toolbar" role="toolbar" aria-label="Text formatting">
@@ -892,7 +903,7 @@
         <div class="row2"><div><label class="f">SEO title</label><input id="lpMetaTitle" maxlength="70" placeholder="Defaults to the page title"></div><div><label class="f">Meta description</label><input id="lpMetaDesc" maxlength="160" placeholder="Shown in Google results"></div></div>
         <label class="f">Keywords (optional)</label><input id="lpKeywords" maxlength="255" placeholder="online quran classes, tajweed, hifz">
         <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="lpActive" style="width:auto"> Published</label>
-        <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><button class="btn green small" onclick="saveLandingUI()">Save page</button><a class="btn line small" id="lpViewLink" target="_blank" rel="noopener">View page</a><span id="lpMsg" class="muted"></span></div>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><button class="btn green small" id="lpSaveBtn" onclick="saveLandingUI()">Save page</button><a class="btn line small" id="lpViewLink" target="_blank" rel="noopener">View page</a><span id="lpMsg" class="muted"></span></div>
       </div>
     </div>
         <footer class="portal-foot" aria-label="Portal footer">

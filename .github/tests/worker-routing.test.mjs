@@ -41,6 +41,17 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
       assert.equal(assetRequests.at(-1).pathname, "/classroom");
     });
 
+    await t.test("keeps the admin dashboard on the app shell", async () => {
+      globalThis.fetch = async () => {
+        throw new Error("Dashboard routes must not request landing-page data");
+      };
+
+      const response = await worker.fetch(new Request("https://site.test/admin"), env, {});
+
+      assert.equal(response.status, 200);
+      assert.equal(assetRequests.at(-1).pathname, "/admin");
+    });
+
     await t.test("rewrites valid classroom URLs to the app shell", async () => {
       const request = new Request("https://site.test/liveclass/teacher?lesson=42");
       const response = await worker.fetch(request, env, {});
@@ -80,6 +91,57 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
       assert.match(await response.text(), /We could not find that page/);
     });
 
+    await t.test("renders course details with the shared public shell", async () => {
+      globalThis.fetch = async (input) => {
+        const pathname = new URL(String(input)).pathname;
+        if (pathname === "/api/content/") {
+          return Response.json({
+            settings: {
+              site: {
+                brand: "Quran Moallim",
+                tagline: "Learn Quran Online",
+                logoDarkUrl: "https://cdn.example.test/logo-dark.png",
+                logoLightWithTextUrl: "https://cdn.example.test/logo-light.png",
+              },
+              contact: {
+                email: "hello@example.test",
+                display: "+1 555 0100",
+                whatsapp: "+1 555 0100",
+                facebook: "https://facebook.example.test/quranmoallim",
+                tiktok: "javascript:alert(1)",
+              },
+            },
+          });
+        }
+        if (pathname === "/api/packages/") return Response.json([]);
+        if (pathname === "/api/courses/") {
+          return Response.json([{
+            slug: "daily-duas-memorization",
+            name: "Daily Duas Memorization",
+            desc: "Memorize essential daily duas with a qualified teacher.",
+          }]);
+        }
+        throw new Error("Unexpected backend request: " + pathname);
+      };
+
+      const response = await worker.fetch(
+        new Request("https://site.test/courses/daily-duas-memorization"),
+        env,
+        {},
+      );
+
+      assert.equal(response.status, 200);
+      const html = await response.text();
+      assert.match(html, /Daily Duas Memorization Course/);
+      assert.match(html, /class="site-header public-shell-header"/);
+      assert.match(html, /class="home-footer public-site-footer"/);
+      assert.match(html, /mailto:hello@example\.test/);
+      assert.match(html, /src="https:\/\/cdn\.example\.test\/logo-dark\.png"/);
+      assert.match(html, /href="https:\/\/facebook\.example\.test\/quranmoallim"/);
+      assert.doesNotMatch(html, /javascript:alert\(1\)/);
+      assert.match(html, /href="\/register">Register<\/a>/);
+    });
+
     await t.test("returns 503 when landing-page data cannot be loaded", async () => {
       globalThis.fetch = async () => {
         throw new Error("Backend unavailable");
@@ -92,7 +154,12 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
       );
 
       assert.equal(response.status, 503);
-      assert.match(await response.text(), /temporarily unavailable/);
+      const html = await response.text();
+      assert.match(html, /temporarily unavailable/);
+      assert.match(html, /class="site-header public-shell-header"/);
+      assert.match(html, /class="home-footer public-site-footer"/);
+      assert.match(html, /href="\/account">Login<\/a>/);
+      assert.match(html, /href="\/register">Register<\/a>/);
     });
   } finally {
     globalThis.fetch = originalFetch;
