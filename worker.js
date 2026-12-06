@@ -1064,6 +1064,7 @@ async function cachedPage(request, ctx, build, maxAge, version) {
 const SPA_ROUTES = new Set([
   "/",
   "/register",
+  "/trial",
   "/tregister",
   "/classroom",
   "/parent",

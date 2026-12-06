@@ -29,6 +29,19 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
       assert.equal(assetRequests.at(-1).search, "?course=daily-duas");
     });
 
+    await t.test("passes the trial booking URL through to the app shell", async () => {
+      globalThis.fetch = async () => {
+        throw new Error("Trial booking route must not request landing-page data");
+      };
+
+      const request = new Request("https://site.test/trial?source=whatsapp");
+      const response = await worker.fetch(request, env, {});
+
+      assert.equal(response.status, 200);
+      assert.equal(assetRequests.at(-1).pathname, "/trial");
+      assert.equal(assetRequests.at(-1).search, "?source=whatsapp");
+    });
+
     await t.test("passes the canonical classroom path through unchanged", async () => {
       globalThis.fetch = async () => {
         throw new Error("SPA routes must not request landing-page data");

@@ -6826,6 +6826,12 @@ function boot(){
     showView("classroom");
     return;
   }
+  if(pathname==="/trial"){
+    showView("home");
+    try{history.replaceState(null,"","/trial");}catch(e){}
+    openTrialPopup();
+    return;
+  }
   var views=["tregister","register","classroom","parent","student","teacher","admin","account","legal"];
   for(var i=0;i<views.length;i++){
     if(pathname==="/"+views[i]){
