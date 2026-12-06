@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://quranmoallim.online/">
 <meta name="twitter:card" content="summary">
 <link id="siteFavicon" rel="icon">
-<link rel="stylesheet" href="src/styles.css?v=richtext-2026-12-05-v1">
+<link rel="stylesheet" href="src/styles.css?v=auth-logos-2026-12-06-v3">
 </head>
 <body class="home-mode public-mode">
 
@@ -140,7 +140,7 @@
 
   <!-- REGISTER (instant: email+password, logged in at once — self student or parent+children) -->
   <section id="view-register" class="hidden">
-    <div class="card" style="max-width:640px;margin:0 auto">
+    <div class="card auth-form-card">
       <h2 id="regTitle" style="margin-top:0">Register</h2>
       <p class="muted" id="regIntro">Create your login in seconds. No waiting for approval — your login works instantly.</p>
       <label class="f" id="regKindLabel">Who is this registration for?</label>
@@ -324,7 +324,7 @@
 
   <!-- ACCOUNT -->
   <section id="view-account" class="hidden">
-    <div class="card" id="accountCard">
+    <div class="card auth-form-card" id="accountCard">
       <h3 style="margin-top:0">Login to your account</h3>
       <div id="authLoggedOut">
         <div class="tabs"><button data-atab="login" class="active" onclick="switchAuthTab('login')">Login</button><button data-atab="forgot" onclick="switchAuthTab('forgot')">Forgot password</button></div>
@@ -1377,7 +1377,7 @@
 <!-- API/WS hosts are defined once in src/config.js. Set window.NQ_API_BASE /
      window.NQ_WS_BASE in a snippet above that script only when deploying a fork. -->
 <script src="src/config.js?v=site-identity-2026-12-04-v1"></script>
-<script src="src/app.js?v=richtext-2026-12-05-v1"></script>
+<script src="src/app.js?v=auth-logos-2026-12-06-v2"></script>
 <script src="src/startup-wizard.js?v=site-identity-2026-12-04-v1"></script>
 <script src="src/dashboard-guide.js?v=site-identity-2026-12-04-v1"></script>
 </body>

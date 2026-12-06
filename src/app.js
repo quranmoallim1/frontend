@@ -123,8 +123,10 @@ function authPayload(extra){
   if(authToken) o.token=authToken; return o;
 }
 function safeUrl(u){
+  var raw=String(u==null?"":u).trim();
+  if(!raw) return "";
   try{
-    var p=new URL(String(u||""),location.href);
+    var p=new URL(raw,location.href);
     return (p.protocol==="http:"||p.protocol==="https:")?p.href:"";
   }catch(e){ return ""; }
 }
