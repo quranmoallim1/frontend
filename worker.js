@@ -248,6 +248,10 @@ function renderBody(value) {
   return richText(raw);
 }
 
+function safeCss(value) {
+  return String(value || "").replace(/<\/style/gi, "<\\/style");
+}
+
 function siteContext(env, url, content) {
   const settings = (content && content.settings) || {};
   const contact = settings.contact || {};
@@ -484,6 +488,7 @@ function shell(opts) {
     opts.structured ? '<script type="application/ld+json">' + jsonLd(opts.structured) + "</script>" : "",
     "<style>" + PAGE_CSS + "</style>",
     '<link rel="stylesheet" href="/src/public-shell.css?v=public-shell-2026-12-06-v3">',
+    opts.customCss ? '<style data-landing-page-css>' + safeCss(opts.customCss) + "</style>" : "",
     "</head>",
   ].join("");
 
@@ -878,7 +883,7 @@ function renderLandingPage(page, site) {
   };
 
   const body = [
-    '<div class="wrap">',
+    '<div id="landing-page-content" class="wrap landing-page-content">',
     '<p class="crumbs"><a href="/">Home</a> <span>›</span> <span>' + esc(page.title) + "</span></p>",
     '<section class="hero">',
     "<div>",
@@ -907,6 +912,7 @@ function renderLandingPage(page, site) {
     robots: isReady ? "index, follow" : "noindex, follow",
     image: image,
     site: site,
+    customCss: page.customCss || page.custom_css || "",
     body: body,
     structured: [pageSchema, breadcrumbs],
   });
@@ -1134,7 +1140,13 @@ async function handleLandingPage(request, env, ctx, slug) {
   if (url.pathname !== canonicalPath) {
     return redirectResponse(site.origin + canonicalPath, request);
   }
-  return cachedPage(request, ctx, function () { return renderLandingPage(page, site); }, 300, siteCacheVersion(site));
+  return cachedPage(
+    request,
+    ctx,
+    function () { return renderLandingPage(page, site); },
+    300,
+    siteCacheVersion({ site: site, page: page }),
+  );
 }
 
 async function runLessonLifecycle(env) {

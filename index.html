@@ -920,6 +920,12 @@
           <div class="rte-editor" id="lpBodyEditor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Page body"></div>
         </div>
         <textarea id="lpBody" class="rte-source" aria-hidden="true"></textarea>
+        <details style="margin-top:12px">
+          <summary class="f" style="cursor:pointer">Custom CSS (optional)</summary>
+          <p class="muted" style="font-size:12px;margin:6px 0">Applies only to this landing page. Prefix selectors with <code>.landing-page-content</code> to keep styles within the page content.</p>
+          <label class="f" for="lpCustomCss">Page CSS</label>
+          <textarea id="lpCustomCss" rows="8" maxlength="20000" spellcheck="false" placeholder=".landing-page-content h2 {&#10;  color: #245c46;&#10;}"></textarea>
+        </details>
         <div class="row2"><div><label class="f">SEO title</label><input id="lpMetaTitle" maxlength="70" placeholder="Defaults to the page title"></div><div><label class="f">Meta description</label><input id="lpMetaDesc" maxlength="160" placeholder="Shown in Google results"></div></div>
         <label class="f">Keywords (optional)</label><input id="lpKeywords" maxlength="255" placeholder="online quran classes, tajweed, hifz">
         <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="lpActive" style="width:auto"> Published</label>

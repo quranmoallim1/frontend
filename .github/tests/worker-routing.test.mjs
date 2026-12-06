@@ -91,6 +91,59 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
       assert.match(await response.text(), /We could not find that page/);
     });
 
+    await t.test("renders page CSS only with landing-page markup and keeps style tags safe", async () => {
+      globalThis.fetch = async (input) => {
+        const pathname = new URL(String(input)).pathname;
+        if (pathname === "/api/content/") return Response.json({});
+        if (pathname === "/api/landing-pages/") {
+          return Response.json([{
+            slug: "css-test-page",
+            title: "CSS Test Page",
+            body: "<h2>Page heading</h2>",
+            customCss: ".landing-page-content h2 { color: #123456; }",
+          }]);
+        }
+        throw new Error("Unexpected backend request: " + pathname);
+      };
+
+      const response = await worker.fetch(
+        new Request("https://site.test/css-test-page/"),
+        env,
+        {},
+      );
+
+      assert.equal(response.status, 200);
+      const html = await response.text();
+      assert.match(html, /<style data-landing-page-css>\.landing-page-content h2 \{ color: #123456; \}<\/style>/);
+      assert.match(html, /id="landing-page-content" class="wrap landing-page-content"/);
+      assert.match(html, /<h2>Page heading<\/h2>/);
+    });
+
+    await t.test("escapes a closing style sequence in page CSS", async () => {
+      globalThis.fetch = async (input) => {
+        const pathname = new URL(String(input)).pathname;
+        if (pathname === "/api/content/") return Response.json({});
+        if (pathname === "/api/landing-pages/") {
+          return Response.json([{
+            slug: "unsafe-css-test",
+            title: "Unsafe CSS Test",
+            customCss: "x { content: '</style><script>alert(1)</script>'; }",
+          }]);
+        }
+        throw new Error("Unexpected backend request: " + pathname);
+      };
+
+      const response = await worker.fetch(
+        new Request("https://site.test/unsafe-css-test/"),
+        env,
+        {},
+      );
+
+      const html = await response.text();
+      assert.match(html, /<\\\/style><script>alert\(1\)<\/script>/);
+      assert.doesNotMatch(html, /<\/style><script>alert\(1\)<\/script>/);
+    });
+
     await t.test("renders course details with the shared public shell", async () => {
       globalThis.fetch = async (input) => {
         const pathname = new URL(String(input)).pathname;

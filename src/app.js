@@ -3570,6 +3570,7 @@ window.fillLandingForm=function(){
   if(clearImageBtn) clearImageBtn.classList.toggle("hidden",!imageUrl);
   var imageMsg=$("lpImageMsg"); if(imageMsg) imageMsg.textContent="";
   rteSet("lpBody", p?(p.body||""):"");
+  if($("lpCustomCss")) $("lpCustomCss").value=p?(p.customCss||""):"";
   if($("lpMetaTitle")) $("lpMetaTitle").value=p?(p.metaTitle||""):"";
   if($("lpMetaDesc")) $("lpMetaDesc").value=p?(p.metaDescription||""):"";
   if($("lpKeywords")) $("lpKeywords").value=p?(p.keywords||""):"";
@@ -3619,6 +3620,7 @@ window.saveLandingUI=async function(){
     title:title,
     tagline:$("lpTagline").value.trim(),
     body:$("lpBody").value,
+    customCss:$("lpCustomCss")?$("lpCustomCss").value:"",
     imageUrl:(imageInput&&imageInput.dataset.imageUrl)||"",
     metaTitle:$("lpMetaTitle").value.trim(),
     metaDescription:$("lpMetaDesc").value.trim(),
