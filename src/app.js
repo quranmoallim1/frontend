@@ -135,11 +135,18 @@ function safeImageUrl(u){
   if(/^data:image\//i.test(raw)) return raw;
   return safeUrl(raw);
 }
+function optimizedCloudinaryImageUrl(u,width,height,fit){
+  var image=safeImageUrl(u);
+  var match=/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.*)$/i.exec(image);
+  if(!match) return image;
+  var crop=fit==="limit"?"c_limit":"c_fill,g_auto";
+  return match[1]+"f_webp,q_auto,w_"+width+",h_"+height+","+crop+"/"+match[2];
+}
 function setProfileImageUrl(url){
-  var src=safeImageUrl(url)||"/assets/img/avatar.png";
+  var src=optimizedCloudinaryImageUrl(url,256,256)||"/assets/img/avatar.webp";
   document.querySelectorAll(".user-profile-image").forEach(function(image){
     image.src=src;
-    image.onerror=function(){this.onerror=null;this.src="/assets/img/avatar.png";};
+    image.onerror=function(){this.onerror=null;this.src="/assets/img/avatar.webp";};
   });
 }
 function readImageFile(file){
@@ -160,10 +167,10 @@ function sectionText(text){
 function setMarkLogo(el,url){
   if(!el) return;
   if(!el.dataset.siteDefaultHtml) el.dataset.siteDefaultHtml=el.innerHTML;
-  var safe=safeImageUrl(url);
+  var safe=optimizedCloudinaryImageUrl(url,440,120,"limit");
   el.classList.toggle("has-site-logo",!!safe);
   if(safe){
-    el.innerHTML="<img src='"+esc(safe)+"' alt='Academy logo' style='display:block;width:auto;height:100%;max-width:220px;object-fit:contain;border-radius:0;background:transparent'>";
+    el.innerHTML="<img src='"+esc(safe)+"' alt='Academy logo' decoding='async' style='display:block;width:auto;height:100%;max-width:220px;object-fit:contain;border-radius:0;background:transparent'>";
   }else if(el.dataset.siteDefaultHtml){
     el.innerHTML=el.dataset.siteDefaultHtml;
   }
@@ -885,16 +892,14 @@ function renderStatic(){
   var cg=$("courseGrid");
   if(cg){ cg.innerHTML=""; activeCourses().forEach(function(c){
     var d=document.createElement("div"); d.className="card course-card";
-    var courseKey=String(c.name||"").toLowerCase();
-    var coursePhoto=courseKey.indexOf("qaida")>=0?"https://www.tajweedclasses.online/Assets/home.png":
-      (courseKey.indexOf("nazra")>=0||courseKey.indexOf("reading")>=0)?"https://www.iqraeducator.com/assets/img/hero-student.jpg":
-      (courseKey.indexOf("hifz")>=0||courseKey.indexOf("memor")>=0)?"https://sahalforkids.com/assets/img/photos/hero-2.jpeg":
-      (courseKey.indexOf("tajweed")>=0)?"https://www.qurankonnect.com/assets/hero-teacher-DH5-0HGU.jpg":
-      "https://www.quraninteractive.com/_next/image?url=%2Fassets%2Fhero%2Ffemale-quran-teacher-for-kids-cover.jpg&w=1200&q=75";
+    var coursePhoto=optimizedCloudinaryImageUrl(c.imageUrl,640,360);
+    var courseImage=coursePhoto
+      ?"<img class='course-photo' src='"+esc(coursePhoto)+"' width='640' height='360' alt='"+esc(c.name)+" course lesson' loading='lazy' decoding='async'>"
+      :"<div class='course-photo course-photo-placeholder' aria-hidden='true'>۞</div>";
     var courseHref="/courses/"+encodeURIComponent(c.slug||c.id||"");
     var courseDetails=[c.level,c.dur,c.classDurationMin?String(c.classDurationMin)+" min/class":"",c.daysPerWeek?String(c.daysPerWeek)+" days/week":""].filter(function(value){return String(value||"").trim();});
     var courseMeta=courseDetails.map(function(value){return "<span class='course-meta-item'>"+esc(String(value))+"</span>";}).join("");
-    d.innerHTML="<img class='course-photo' src='"+esc(safeImageUrl(c.imageUrl)||coursePhoto)+"' alt='"+esc(c.name)+" course lesson' loading='lazy'><div class='course-card-body'><div class='course-meta'>"+courseMeta+"</div><h3>"+esc(c.name)+"</h3><div class='muted'>"+esc(c.desc||"")+"</div><div class='price' style='margin:8px 0'>"+(+c.fee>0?("$"+esc(String(c.fee))+" / month"):"Fee confirmed after registration")+"</div><a class='btn line small' href='"+esc(courseHref)+"'>View Course →</a></div>";
+    d.innerHTML=courseImage+"<div class='course-card-body'><div class='course-meta'>"+courseMeta+"</div><h3>"+esc(c.name)+"</h3><div class='muted'>"+esc(c.desc||"")+"</div><div class='price' style='margin:8px 0'>"+(+c.fee>0?("$"+esc(String(c.fee))+" / month"):"Fee confirmed after registration")+"</div><a class='btn line small' href='"+esc(courseHref)+"'>View Course →</a></div>";
     cg.appendChild(d);
   });
     if(!cg.children.length) cg.innerHTML="<div class='muted'>Course information is being updated. Please check back soon.</div>";
@@ -904,8 +909,8 @@ function renderStatic(){
     var initials=String(t.name||"?").split(" ").map(function(w){return w[0];}).join("").slice(0,2);
     var d=document.createElement("div"); d.className="card teacher-card";
     var tc=teacherCourseNames(t);
-    var portrait=safeImageUrl(t.profileImageUrl)||"/assets/img/avatar.png";
-    d.innerHTML="<div class='avatar'><img src='"+portrait+"' alt='"+esc(t.name)+"' loading='lazy'></div><h4 style='margin:8px 0 2px'>"+esc(t.name)+"</h4><div><span class='tag'>"+esc(t.tag||"")+"</span>"+(t.gender?" <span class='tag'>"+esc(t.gender)+"</span>":"")+"</div><div class='muted' style='font-size:12px;margin-top:6px'>"+esc(t.spec||"")+"</div>";
+    var portrait=optimizedCloudinaryImageUrl(t.profileImageUrl,256,256)||"/assets/img/avatar.webp";
+    d.innerHTML="<div class='avatar'><img src='"+esc(portrait)+"' width='256' height='256' alt='"+esc(t.name)+"' loading='lazy' decoding='async'></div><h4 style='margin:8px 0 2px'>"+esc(t.name)+"</h4><div><span class='tag'>"+esc(t.tag||"")+"</span>"+(t.gender?" <span class='tag'>"+esc(t.gender)+"</span>":"")+"</div><div class='muted' style='font-size:12px;margin-top:6px'>"+esc(t.spec||"")+"</div>";
     tg.appendChild(d);
   }); if(!tg.children.length){ tg.innerHTML="<div class='card teacher-card'><div class='muted' style='font-size:13px'>Our teachers will appear here once assigned to courses.</div></div>"; } }
   var reviewItems=REVIEWS.filter(function(r){return r.active!==false;});
@@ -2581,8 +2586,9 @@ function renderMgr(){
   var mc=$("mgrCourses");
   if(mc){
     mc.innerHTML=COURSES.map(function(c){
+      var courseImage=optimizedCloudinaryImageUrl(c.imageUrl,240,136);
       return "<div style='border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0;font-size:13px'>"+
-        (c.imageUrl?"<img src='"+esc(safeImageUrl(c.imageUrl))+"' alt='"+esc(c.name)+" course image' style='width:120px;height:68px;object-fit:cover;border-radius:7px;vertical-align:middle;margin:0 8px 6px 0'>":"")+
+        (courseImage?"<img src='"+esc(courseImage)+"' width='240' height='136' alt='"+esc(c.name)+" course image' decoding='async' style='object-fit:cover;border-radius:7px;vertical-align:middle;margin:0 8px 6px 0'>":"")+
         "<b>"+esc(c.name)+"</b> — $"+esc(String(c.fee))+"/mo "+(c.active===false?"<span class='pill pending'>HIDDEN</span>":"")+
         "<br><span class='muted'>"+esc(c.desc||"")+"</span><br>"+
         "<button class='btn line small' onclick=\"editCourseImage('"+c.id+"')\">Update image</button> "+
@@ -2744,7 +2750,7 @@ window.editCourse=function(id){
   if($("mcTagline")) $("mcTagline").value=c.tagline||""; if($("mcOverview")) $("mcOverview").value=c.overview||""; if($("mcOutcomes")) $("mcOutcomes").value=c.outcomes||""; if($("mcMetaTitle")) $("mcMetaTitle").value=c.metaTitle||""; if($("mcMetaDesc")) $("mcMetaDesc").value=c.metaDescription||"";
   var image=$("mcImage"), preview=$("mcImagePreview"), previewWrap=$("mcImagePreviewWrap");
   if(image){ image.value=""; image.dataset.imageUrl=c.imageUrl||""; image.dataset.imageData=""; }
-  if(preview&&previewWrap){ if(c.imageUrl){ preview.src=safeImageUrl(c.imageUrl); previewWrap.classList.remove("hidden"); }else previewWrap.classList.add("hidden"); }
+  if(preview&&previewWrap){ if(c.imageUrl){ preview.src=optimizedCloudinaryImageUrl(c.imageUrl,320,180); previewWrap.classList.remove("hidden"); }else previewWrap.classList.add("hidden"); }
   $("mcSaveBtn").textContent="Save Changes";
   if(w) w.scrollIntoView();
   if($("mcName")) $("mcName").focus();
@@ -3205,7 +3211,7 @@ function siteFieldHTML(field,value){
     return "<div style='margin-bottom:10px'><label class='f' for='"+id+"'>"+esc(field.label)+"</label><textarea id='"+id+"' rows='"+(field.rows||4)+"' maxlength='"+(field.max||2000)+"'>"+esc(text)+"</textarea></div>";
   }
   if(field.type==="logo"){
-    var safe=safeImageUrl(v);
+    var safe=optimizedCloudinaryImageUrl(v,440,120,"limit");
     return "<div style='margin-bottom:10px'><label class='f' for='"+id+"'>"+esc(field.label)+"</label>"
       +"<input id='"+id+"' type='text' value='"+esc(v)+"' placeholder='Paste an image URL or choose a file'>"
       +"<div style='display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap'><input type='file' accept='image/*' onchange=\"pickSiteLogo('"+field.key+"',this)\"><span class='muted' style='font-size:11px'>PNG/JPG/SVG/WebP</span></div>"
@@ -3562,7 +3568,7 @@ window.fillLandingForm=function(){
   var imageUrl=p?(p.imageUrl||""):"";
   if(imageInput){ imageInput.value=""; imageInput.dataset.imageUrl=imageUrl; imageInput.dataset.imageData=""; }
   if(imagePreview&&imagePreviewWrap){
-    var previewUrl=safeImageUrl(imageUrl);
+    var previewUrl=optimizedCloudinaryImageUrl(imageUrl,320,220);
     if(previewUrl){ imagePreview.src=previewUrl; imagePreviewWrap.classList.remove("hidden"); }
     else{ imagePreview.removeAttribute("src"); imagePreviewWrap.classList.add("hidden"); }
   }
@@ -3774,7 +3780,7 @@ function renderAuth(){
         if(main.querySelector(".dashboard-profile-image")) return;
       var widget=document.createElement("div");
       widget.className="profile-image-editor dashboard-profile-image";
-      widget.innerHTML="<img class='user-profile-image' src='/assets/img/avatar.png' alt='Profile picture'>"+
+      widget.innerHTML="<img class='user-profile-image' src='/assets/img/avatar.webp' width='128' height='128' alt='Profile picture'>"+
         "<div><b>Profile picture</b><p class='muted' style='font-size:12px;margin:4px 0'>Update the picture shown on your account.</p>"+
         "<label class='f'>Change picture</label>"+
         "<input class='user-profile-image-input' type='file' accept='image/*' aria-label='Choose a new profile picture' onchange='updateProfileImage(this)'>"+

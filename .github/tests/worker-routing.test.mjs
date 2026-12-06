@@ -233,6 +233,7 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
             slug: "daily-duas-memorization",
             name: "Daily Duas Memorization",
             desc: "Memorize essential daily duas with a qualified teacher.",
+            imageUrl: "https://res.cloudinary.com/demo/image/upload/v123/course.png",
           }]);
         }
         throw new Error("Unexpected backend request: " + pathname);
@@ -247,6 +248,8 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
       assert.equal(response.status, 200);
       const html = await response.text();
       assert.match(html, /Daily Duas Memorization Course/);
+      assert.match(html, /f_webp,q_auto,w_1200,h_825,c_fill,g_auto\/v123\/course\.png/);
+      assert.match(html, /width="1200" height="825"/);
       assert.match(html, /class="site-header public-shell-header"/);
       assert.match(html, /class="home-footer public-site-footer"/);
       assert.match(html, /<body class="public-site" data-api-base=/);
@@ -270,6 +273,11 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
       assert.match(html, /href="https:\/\/facebook\.example\.test\/quranmoallim"/);
       assert.doesNotMatch(html, /javascript:alert\(1\)/);
       assert.match(html, /href="\/register">Register<\/a>/);
+
+      const coursesResponse = await worker.fetch(new Request("https://site.test/courses"), env, {});
+      const coursesHtml = await coursesResponse.text();
+      assert.match(coursesHtml, /f_webp,q_auto,w_640,h_360,c_fill,g_auto\/v123\/course\.png/);
+      assert.match(coursesHtml, /width="640" height="360"/);
     });
 
     await t.test("uses homepage branding defaults and accepts image data URLs", async () => {

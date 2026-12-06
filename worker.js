@@ -35,11 +35,12 @@ function safeUrl(value) {
   return /^https:\/\//i.test(url) ? url : "";
 }
 
-function cloudinaryImageVariant(value, width, height) {
-  const image = safeUrl(value);
+function cloudinaryImageVariant(value, width, height, fit) {
+  const image = safeImageUrl(value);
   const match = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.*)$/i.exec(image);
   if (!match) return image;
-  return match[1] + "f_webp,q_auto,w_" + width + ",h_" + height + ",c_fill,g_auto/" + match[2];
+  const crop = fit === "limit" ? "c_limit" : "c_fill,g_auto";
+  return match[1] + "f_webp,q_auto,w_" + width + ",h_" + height + "," + crop + "/" + match[2];
 }
 
 function safeImageUrl(value) {
@@ -501,11 +502,13 @@ function shell(opts) {
   ].join("");
 
   const phoneHref = String(opts.site.phone || "").replace(/[^\d+]/g, "");
-  const headerMark = opts.site.logoDarkUrl
-    ? '<span class="brand-mark has-site-logo"><img src="' + esc(opts.site.logoDarkUrl) + '" alt="Academy logo"></span>'
+  const headerLogo = cloudinaryImageVariant(opts.site.logoDarkUrl, 440, 120, "limit");
+  const footerLogo = cloudinaryImageVariant(opts.site.logoLightUrl, 440, 120, "limit");
+  const headerMark = headerLogo
+    ? '<span class="brand-mark has-site-logo"><img src="' + esc(headerLogo) + '" alt="Academy logo" decoding="async"></span>'
     : '<span class="brand-mark" aria-hidden="true">۞</span>';
-  const footerMark = opts.site.logoLightUrl
-    ? '<span class="has-site-logo"><img src="' + esc(opts.site.logoLightUrl) + '" alt="Academy logo"></span>'
+  const footerMark = footerLogo
+    ? '<span class="has-site-logo"><img src="' + esc(footerLogo) + '" alt="Academy logo" decoding="async"></span>'
     : '<span aria-hidden="true">۞</span>';
   const socialLinks = [
     opts.site.whatsapp ? {
@@ -655,7 +658,7 @@ function renderCoursePage(course, data, site) {
   const canonical = site.origin + "/courses/" + slug;
   const description = courseDescription(course);
   const tagline = course.tagline || course.desc || ("Live one-to-one " + course.name + " classes with qualified teachers.");
-  const image = courseImage(course);
+  const image = cloudinaryImageVariant(courseImage(course), 1200, 825);
 
   // Guarantee some crawlable body copy even before the admin fills the overview.
   const overview = course.overview || course.desc ||
@@ -726,7 +729,7 @@ function renderCoursePage(course, data, site) {
     "</div>",
     "</div>",
     image
-      ? '<div class="hero-visual"><img src="' + esc(image) + '" alt="' + esc(course.name) + ' online course" loading="eager"></div>'
+      ? '<div class="hero-visual"><img src="' + esc(image) + '" width="1200" height="825" alt="' + esc(course.name) + ' online course" loading="eager" fetchpriority="high" decoding="async"></div>'
       : '<div class="hero-visual" aria-hidden="true"><span class="hero-glyph">۞</span></div>',
     "</section>",
     '<section class="block"><h2>About this course</h2><div class="prose">' + paragraphs(overview) + "</div></section>",
@@ -761,10 +764,10 @@ function renderCoursesIndex(data, site) {
   const canonical = site.origin + "/courses";
   const courses = data.courses;
   const cards = courses.map(function (c) {
-    const img = courseImage(c);
+    const img = cloudinaryImageVariant(courseImage(c), 640, 360);
     const meta = [c.level, c.dur].filter(Boolean).map(function (m) { return "<span>" + esc(m) + "</span>"; }).join("");
     return '<a class="course-card" href="/courses/' + esc(courseSlug(c)) + '">' +
-      '<div class="thumb">' + (img ? '<img src="' + esc(img) + '" alt="' + esc(c.name) + ' course" loading="lazy">' : "۞") + "</div>" +
+      '<div class="thumb">' + (img ? '<img src="' + esc(img) + '" width="640" height="360" alt="' + esc(c.name) + ' course" loading="lazy" decoding="async">' : "۞") + "</div>" +
       '<div class="body"><h2>' + esc(c.name) + "</h2>" +
       "<p>" + esc(c.tagline || c.desc || ("Live online " + c.name + " classes with qualified teachers.")) + "</p>" +
       (meta ? '<div class="meta">' + meta + "</div>" : "") +
@@ -863,8 +866,7 @@ function renderLandingPage(page, site) {
   const bodyText = plainText(page.body);
   const isReady = bodyText.length > 0;
   const tagline = page.tagline || "";
-  const image = safeUrl(page.imageUrl || page.image_url || "");
-  const heroImage = cloudinaryImageVariant(page.imageUrl || page.image_url || "", 1200, 825);
+  const image = cloudinaryImageVariant(page.imageUrl || page.image_url || "", 1200, 825);
   const title = page.metaTitle || (page.title + " | " + site.brand);
   const description = page.metaDescription || tagline || site.tagline;
   const keywords = String(page.keywords || "").trim();
@@ -904,7 +906,7 @@ function renderLandingPage(page, site) {
     "</div>",
     "</div>",
     image
-      ? '<div class="hero-visual"><img src="' + esc(heroImage) + '" width="1200" height="825" alt="' + esc(page.title) + '" loading="eager"></div>'
+      ? '<div class="hero-visual"><img src="' + esc(image) + '" width="1200" height="825" alt="' + esc(page.title) + '" loading="eager" fetchpriority="high" decoding="async"></div>'
       : '<div class="hero-visual" aria-hidden="true"><span class="hero-glyph">۞</span></div>',
     "</section>",
     bodyText ? '<section class="block"><div class="prose">' + renderBody(page.body) + "</div></section>" : "",

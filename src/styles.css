@@ -1549,6 +1549,7 @@ body.portal-mode .chat-drawer-head{
 .hero-photo-note small{font-size:11px;color:rgba(255,255,255,.78);margin-top:3px}
 .course-card{overflow:hidden;padding:0;min-width:245px}
 .course-photo{display:block;width:100%;height:165px;object-fit:cover;background:#e8efe9}
+.course-photo.course-photo-placeholder{display:grid;place-items:center;color:#567268;font-size:32px}
 .course-card-body{padding:14px}
 .course-card h3{margin:9px 0 6px}
 .course-card .price{font-weight:800;color:var(--green)}
