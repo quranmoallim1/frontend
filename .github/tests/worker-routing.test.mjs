@@ -135,7 +135,11 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
       assert.match(html, /Daily Duas Memorization Course/);
       assert.match(html, /class="site-header public-shell-header"/);
       assert.match(html, /class="home-footer public-site-footer"/);
+      assert.match(html, /<body class="public-site" data-api-base=/);
       assert.match(html, /id="publicLangBtn"/);
+      assert.match(html, /id="publicMenuToggle"[^>]+aria-controls="publicMenuPanel"/);
+      assert.match(html, /id="publicMenuPanel"/);
+      assert.match(html, /href="\/src\/public-shell\.css\?v=public-shell-2026-12-06-v1"/);
       assert.match(html, /id="publicMemberActions"/);
       assert.match(html, /id="publicLogoutBtn"/);
       const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
@@ -178,7 +182,7 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
 
       assert.equal(response.status, 200);
       const html = await response.text();
-      assert.match(html, /<strong>Noor-E-Quran<\/strong><small>Learn Quran Online<\/small>/);
+      assert.match(html, /<strong>Quran Moallim<\/strong><small>Learn Quran Online<\/small>/);
       assert.match(html, /src="data:image\/png;base64,AAAA"/);
       assert.match(html, /src="data:image\/png;base64,BBBB"/);
     });

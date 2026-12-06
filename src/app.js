@@ -1,4 +1,4 @@
-/* Noor-E-Quran client */
+/* Quran Moallim client */
 (function(){
 "use strict";
 function $(id){ return document.getElementById(id); }
@@ -26,7 +26,7 @@ var FALLBACK_SETTINGS={
   fees:{admissionFee:10,admissionWaived:true,familyDiscountPct:20,familyDiscountMinKids:3},
   trial:{days:3,confirmHours:24},
   hero:{title:"Learn Quran Online with",highlight:"Experienced Quran Teachers",sub:"1-on-1 live video classes for kids & adults. Noorani Qaida, Nazra, Hifz, Tajweed and Ijazah — with parent reports, attendance and memorization tracking.",badges:["✓ Live Online Lessons","✓ Flexible Scheduling","✓ Parent Progress Updates","✓ Student Attendance Tracking"]},
-  site:{brand:"Noor-E-Quran",tagline:"Learn Quran Online",newsLabel:"✦ Daily Dua",logoUrl:"",logoDarkUrl:"",logoLightWithTextUrl:"",logoDarkWithTextUrl:"",faviconUrl:"",profileImageUrl:"",profileImageVisible:true},
+  site:{brand:"Quran Moallim",tagline:"Learn Quran Online",newsLabel:"✦ Daily Dua",logoUrl:"",logoDarkUrl:"https://res.cloudinary.com/y2or64b9/image/upload/v1796407820/quranmoallim/site/x6wuntrvqluy6ef1cmyd.png",logoLightWithTextUrl:"https://res.cloudinary.com/y2or64b9/image/upload/v1796407818/quranmoallim/site/kd7qsuhukgejiyq4vrrn.png",logoDarkWithTextUrl:"",faviconUrl:"",profileImageUrl:"",profileImageVisible:true},
   sections:{
     about:{
       eyebrow:"GET TO KNOW US",
@@ -152,7 +152,7 @@ function readImageFile(file){
     reader.readAsDataURL(file);
   });
 }
-function siteBrand(){ return String((SETTINGS.site||{}).brand||"Noor-E-Quran"); }
+function siteBrand(){ return String((SETTINGS.site||{}).brand||"Quran Moallim"); }
 function sectionText(text){
   var year=new Date().getFullYear();
   return String(text==null?"":text).replace(/\{site\}/g,siteBrand()).replace(/\{year\}/g,String(year));
@@ -241,7 +241,20 @@ var surahCache={};
 function pad3(n){ n=String(n); while(n.length<3) n="0"+n; return n; }
 
 /* ---------- views ---------- */
-window.toggleMobileNav=function(){ /* hamburger removed — nav is always visible */ };
+function closeMobileNav(){
+  var panel=$("publicMenuPanel"),button=$("publicMenuToggle");
+  if(panel) panel.classList.remove("open");
+  if(button){ button.setAttribute("aria-expanded","false"); button.setAttribute("aria-label","Open navigation menu"); }
+}
+window.toggleMobileNav=function(){
+  var panel=$("publicMenuPanel"),button=$("publicMenuToggle");
+  if(!panel||!button) return;
+  var open=!panel.classList.contains("open");
+  panel.classList.toggle("open",open);
+  button.setAttribute("aria-expanded",String(open));
+  button.setAttribute("aria-label",open?"Close navigation menu":"Open navigation menu");
+};
+document.addEventListener("keydown",function(ev){ if(ev.key==="Escape") closeMobileNav(); });
 window.toggleDashSidebar=function(){
   var collapsed=document.body.classList.toggle('dash-collapsed');
   try{ localStorage.setItem('nq-dash-collapsed', collapsed?'1':'0'); }catch(e){}
@@ -275,6 +288,13 @@ window.toggleNotifPanel=function(ev){
 window.setLangUI=function(l){ try{ closeTopMenus(); }catch(e){} setLang(l); };
 document.addEventListener("click",function(ev){
   try{
+    var menu=$("publicMenuPanel"),menuButton=$("publicMenuToggle");
+    if(menu&&menuButton&&menu.classList.contains("open")){
+      if(menuButton.contains(ev.target)) return;
+      if(menu.contains(ev.target)){
+        if(ev.target.closest&&ev.target.closest("a,button")) closeMobileNav();
+      }else closeMobileNav();
+    }
     if(ev.target&&ev.target.closest&&ev.target.closest(".lang-wrap")) return;
     if(ev.target&&ev.target.closest&&ev.target.closest(".acct-wrap")) return;
     closeTopMenus();

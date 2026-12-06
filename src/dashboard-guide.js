@@ -30,8 +30,8 @@
   var state = { role: "", step: 0, steps: [], completed: false, dismissed: false, userKey: "" };
   function token() { try { return localStorage.getItem("nq_token") || ""; } catch (_) { return ""; } }
   function siteBrand() {
-    try { return String((window.SETTINGS && window.SETTINGS.site && window.SETTINGS.site.brand) || "Noor-E-Quran"); }
-    catch (_) { return "Noor-E-Quran"; }
+    try { return String((window.SETTINGS && window.SETTINGS.site && window.SETTINGS.site.brand) || "Quran Moallim"); }
+    catch (_) { return "Quran Moallim"; }
   }
   function localKey() { return "nq_dashboard_guide_" + state.userKey; }
   function localState() {

@@ -19,7 +19,7 @@
  */
 
 const DEFAULT_API = "https://backend-design-point2.vercel.app";
-const BRAND_FALLBACK = "Noor-E-Quran";
+const BRAND_FALLBACK = "Quran Moallim";
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /* ---------------------------------------------------------------- helpers */
@@ -480,6 +480,7 @@ function shell(opts) {
     opts.image ? '<meta name="twitter:image" content="' + esc(opts.image) + '">' : "",
     opts.structured ? '<script type="application/ld+json">' + jsonLd(opts.structured) + "</script>" : "",
     "<style>" + PAGE_CSS + "</style>",
+    '<link rel="stylesheet" href="/src/public-shell.css?v=public-shell-2026-12-06-v1">',
     "</head>",
   ].join("");
 
@@ -532,11 +533,13 @@ function shell(opts) {
     '</div><div class="lang-wrap"><button class="lang-btn" id="publicLangBtn" type="button" aria-label="Site language" aria-haspopup="true" aria-expanded="false"><svg class="lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span id="publicLangLabel">EN</span></button><div class="lang-menu" id="publicLangMenu" role="menu" hidden><button type="button" data-public-lang="en" role="menuitem"><span>English</span><span>EN</span></button><button type="button" data-public-lang="ur" role="menuitem"><span>اردو</span><span>UR</span></button></div></div></div></div>',
     '<div class="topbar-in"><a class="brand" href="/" aria-label="' + esc(opts.site.brand) + ' homepage">',
     headerMark + '<span class="brand-copy"><strong>' + esc(opts.site.brand) + "</strong><small>" + esc(opts.site.tagline) + "</small></span></a>",
+    '<button class="public-menu-toggle" id="publicMenuToggle" type="button" aria-controls="publicMenuPanel" aria-expanded="false" aria-label="Open navigation menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>',
+    '<div class="public-menu-panel" id="publicMenuPanel">',
     '<nav class="public-nav" aria-label="Site"><a href="/">Home</a><a href="/courses">Courses</a><a href="/blog">Blog</a></nav>',
     '<div class="top-actions"><nav class="top-auth" id="publicGuestActions" aria-label="Account">',
     '<a class="top-auth-btn" href="/account">Login</a><a class="top-auth-btn" href="/register">Register</a></nav>',
     '<div class="public-member-actions" id="publicMemberActions" hidden><a class="top-auth-btn" href="/dashboard">My Dashboard</a><button class="top-auth-btn public-logout" id="publicLogoutBtn" type="button">Logout</button><span class="public-logout-status" id="publicLogoutStatus" role="status" aria-live="polite"></span></div>',
-    "</div></div></div></header>",
+    "</div></div></div></div></header>",
   ].join("");
 
   const footer = [
@@ -554,6 +557,13 @@ function shell(opts) {
     "var guest=document.getElementById('publicGuestActions');",
     "var member=document.getElementById('publicMemberActions');",
     "var apiBase=document.body.getAttribute('data-api-base')||'';",
+    "var menuButton=document.getElementById('publicMenuToggle');",
+    "var menuPanel=document.getElementById('publicMenuPanel');",
+    "function setMenuOpen(open){if(!menuButton||!menuPanel)return;menuPanel.classList.toggle('open',open);menuButton.setAttribute('aria-expanded',String(open));menuButton.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');}",
+    "if(menuButton)menuButton.addEventListener('click',function(){setMenuOpen(!menuPanel.classList.contains('open'));});",
+    "if(menuPanel)menuPanel.addEventListener('click',function(event){if(event.target.closest('a,button'))setMenuOpen(false);});",
+    "document.addEventListener('click',function(event){if(menuPanel&&menuButton&&!menuPanel.contains(event.target)&&!menuButton.contains(event.target))setMenuOpen(false);});",
+    "document.addEventListener('keydown',function(event){if(event.key==='Escape')setMenuOpen(false);});",
     "var langButton=document.getElementById('publicLangBtn');",
     "var langMenu=document.getElementById('publicLangMenu');",
     "var langLabel=document.getElementById('publicLangLabel');",
@@ -570,7 +580,7 @@ function shell(opts) {
     "</script>",
   ].join("");
 
-  return head + '<body data-api-base="' + esc(opts.site.apiBase) + '">' + nav + "<main>" + opts.body + "</main>" + footer + chromeScript + "</body></html>";
+  return head + '<body class="public-site" data-api-base="' + esc(opts.site.apiBase) + '">' + nav + "<main>" + opts.body + "</main>" + footer + chromeScript + "</body></html>";
 }
 
 /* ---------------------------------------------------------- course page */

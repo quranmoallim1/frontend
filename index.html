@@ -15,7 +15,8 @@
 <meta property="og:url" content="https://quranmoallim.online/">
 <meta name="twitter:card" content="summary">
 <link id="siteFavicon" rel="icon">
-<link rel="stylesheet" href="src/styles.css?v=public-nav-2026-12-06-v1">
+<link rel="stylesheet" href="src/styles.css?v=public-nav-2026-12-06-v2">
+<link rel="stylesheet" href="src/public-shell.css?v=public-shell-2026-12-06-v1">
 </head>
 <body class="home-mode public-mode public-site">
 
@@ -44,7 +45,11 @@
       </div>
     </div>
     <div class="topbar-in">
-      <div class="brand" onclick="showView('home')" title="Go to website homepage" role="link" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('home')}"><div class="brand-mark" data-brand-mark="1">۞</div><div><span id="brandName">Noor-E-Quran</span><small id="brandTagline">Learn Quran Online</small></div></div>
+      <div class="brand" onclick="showView('home')" title="Go to website homepage" role="link" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('home')}"><div class="brand-mark has-site-logo" data-brand-mark="1" data-site-default-html="۞"><img src="https://res.cloudinary.com/y2or64b9/image/upload/v1796407820/quranmoallim/site/x6wuntrvqluy6ef1cmyd.png" alt="Academy logo"></div><div><span id="brandName">Quran Moallim</span><small id="brandTagline">Learn Quran Online</small></div></div>
+      <button id="publicMenuToggle" class="public-menu-toggle" type="button" aria-controls="publicMenuPanel" aria-expanded="false" aria-label="Open navigation menu" onclick="toggleMobileNav()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="public-menu-panel" id="publicMenuPanel">
       <nav class="public-nav" id="publicNav" aria-label="Site">
         <a href="/">Home</a>
         <a href="/courses">Courses</a>
@@ -89,6 +94,7 @@
             </div>
           </div>
         </div>
+        </div>
       </div>
     </div>
     <div class="news-ticker" id="newsTicker">
@@ -111,13 +117,13 @@
       </div>
       <div class="home-hero-photo"><img class="hero-photo" src="assets/img/hero-online-teaching.jpg" alt="Pakistani Muslim female Quran teacher teaching a young boy through a live online class" fetchpriority="high"></div>
     </div>
-      <div class="home-facts-about"><section class="home-facts-section" aria-labelledby="home-facts-title"><div class="home-facts-heading"><span id="homeFactsEyebrow">NOOR-E-QURAN AT A GLANCE</span><h2 id="home-facts-title">Facts &amp; Figures</h2><p id="homeFactsSubtitle">Our learning community, teaching team and global reach.</p></div><div class="home-kpis" id="kpiRow"></div></section><section class="home-about-inline" id="home-about-inline" aria-labelledby="home-about-title"><span class="home-about-eyebrow" id="homeAboutEyebrow">GET TO KNOW US</span><h2 id="home-about-title">About Noor-E-Quran</h2><div id="homeAboutBody"><p>Noor-E-Quran is an online Quran academy helping children and adults build a meaningful connection with the Holy Quran. Learn one-to-one with qualified male and female teachers through live, interactive online classes from the comfort of your home.</p><p>From Noorani Qaida and Quran reading to Hifz and Tajweed, our lessons are personal, structured and flexible for families around the world.</p></div><button class="btn green" id="homeAboutCta" onclick="openTrialPopup()">Start Your Learning Journey</button></section></div>
+      <div class="home-facts-about"><section class="home-facts-section" aria-labelledby="home-facts-title"><div class="home-facts-heading"><span id="homeFactsEyebrow">NOOR-E-QURAN AT A GLANCE</span><h2 id="home-facts-title">Facts &amp; Figures</h2><p id="homeFactsSubtitle">Our learning community, teaching team and global reach.</p></div><div class="home-kpis" id="kpiRow"></div></section><section class="home-about-inline" id="home-about-inline" aria-labelledby="home-about-title"><span class="home-about-eyebrow" id="homeAboutEyebrow">GET TO KNOW US</span><h2 id="home-about-title">About Quran Moallim</h2><div id="homeAboutBody"><p>Quran Moallim is an online Quran academy helping children and adults build a meaningful connection with the Holy Quran. Learn one-to-one with qualified male and female teachers through live, interactive online classes from the comfort of your home.</p><p>From Noorani Qaida and Quran reading to Hifz and Tajweed, our lessons are personal, structured and flexible for families around the world.</p></div><button class="btn green" id="homeAboutCta" onclick="openTrialPopup()">Start Your Learning Journey</button></section></div>
     <section class="home-courses-block" aria-labelledby="home-course-title">
       <div class="home-ribbon" id="home-course-title">✧ &nbsp;Our Quran Courses&nbsp; ✧</div>
       <div class="home-course-grid" id="courseGrid"></div>
     </section>
     <section class="home-why-row" id="home-why">
-      <div class="home-why-intro"><h2 id="homeWhyTitle">Why Choose<br>Noor-E-Quran?</h2><p id="homeWhySubtitle">A trusted platform for quality Quran education</p></div>
+      <div class="home-why-intro"><h2 id="homeWhyTitle">Why Choose<br>Quran Moallim?</h2><p id="homeWhySubtitle">A trusted platform for quality Quran education</p></div>
       <div class="home-benefit"><span>📖</span><b>Expert &amp; Certified<br>Teachers</b></div><div class="home-benefit"><span>👨‍👩‍👧</span><b>Personalized<br>Learning</b></div><div class="home-benefit"><span>📈</span><b>Progress Tracking<br>for Parents</b></div><div class="home-benefit"><span>🎧</span><b>24/7 Support</b></div>
       <div class="home-trial-banner"><div><h2>Free 3-Day Trial</h2><p>Start your learning journey today!</p><button onclick="openTrialPopup()">Register Now&nbsp; ➜</button></div></div>
     </section>
@@ -126,12 +132,12 @@
       <div class="home-teachers-panel" id="sec-teachers"><div class="home-teacher-grid" id="teacherGrid"></div></div>
     </section>
     <section class="home-parent-section" id="home-testimonial">
-      <div class="home-parent-heading"><div><span id="homeParentsEyebrow">FAMILY STORIES</span><h2 id="homeParentsTitle">What Parents Say</h2><p id="homeParentsSubtitle">Hear from families about their learning journey with Noor-E-Quran.</p></div><div class="home-review-controls"><button type="button" onclick="changeParentReview(-1)" aria-label="Previous parent review">‹</button><button type="button" onclick="changeParentReview(1)" aria-label="Next parent review">›</button></div></div>
+      <div class="home-parent-heading"><div><span id="homeParentsEyebrow">FAMILY STORIES</span><h2 id="homeParentsTitle">What Parents Say</h2><p id="homeParentsSubtitle">Hear from families about their learning journey with Quran Moallim.</p></div><div class="home-review-controls"><button type="button" onclick="changeParentReview(-1)" aria-label="Previous parent review">‹</button><button type="button" onclick="changeParentReview(1)" aria-label="Next parent review">›</button></div></div>
       <div class="home-parent-carousel"><div id="parentReviewSlide" class="home-parent-slide" aria-live="polite"></div><div id="parentReviewDots" class="home-parent-dots"></div></div>
     </section>
     <section class="home-community-section">
       <div class="home-community-pattern" aria-hidden="true">۞</div>
-      <div class="home-community-copy"><span id="homeCommunityEyebrow">GROW TOGETHER</span><h2 id="homeCommunityTitle">Become Part of Our Quran Learning Community</h2><p id="homeCommunitySubtitle">Begin a meaningful learning journey with caring teachers, flexible online classes and support for your family.</p><button id="homeCommunityCta" onclick="showView('register')">Join Noor-E-Quran&nbsp; →</button></div>
+      <div class="home-community-copy"><span id="homeCommunityEyebrow">GROW TOGETHER</span><h2 id="homeCommunityTitle">Become Part of Our Quran Learning Community</h2><p id="homeCommunitySubtitle">Begin a meaningful learning journey with caring teachers, flexible online classes and support for your family.</p><button id="homeCommunityCta" onclick="showView('register')">Join Quran Moallim&nbsp; →</button></div>
       <div class="home-community-art"><img src="https://images.unsplash.com/photo-1609599006353-e629aaabfeae?w=720&auto=format&fit=crop" alt="Open Quran resting on a wooden stand" loading="lazy"></div>
     </section>
     <section class="home-lower-sections">
@@ -425,7 +431,7 @@
                 <footer class="portal-foot" aria-label="Portal footer">
           <div class="pf-left pf-brand" role="link" tabindex="0" title="Go to website homepage" onclick="showView('home')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('home')}">
             <span class="pf-mark" aria-hidden="true">۞</span>
-            <span class="pf-brand-copy"><b class="pf-brand-name">Noor-E-Quran</b><small class="pf-brand-tag">Learn · Practice · Excel</small></span>
+            <span class="pf-brand-copy"><b class="pf-brand-name">Quran Moallim</b><small class="pf-brand-tag">Learn · Practice · Excel</small></span>
           </div>
           <nav class="pf-mid pf-links" aria-label="Portal footer links">
             <a href="javascript:void(0)" onclick="legalGo('legalTerms')">Terms</a>
@@ -442,7 +448,7 @@
             <a class="pf-li" href="#" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></a>
           </div>
           <div class="pf-base">
-            <span>© <span class="portal-year">2026</span> <span class="pf-brand-name">Noor-E-Quran</span>. All rights reserved.</span>
+            <span>© <span class="portal-year">2026</span> <span class="pf-brand-name">Quran Moallim</span>. All rights reserved.</span>
             <span>Secure learning portal</span>
           </div>
         </footer>
@@ -504,7 +510,7 @@
                 <footer class="portal-foot" aria-label="Portal footer">
           <div class="pf-left pf-brand" role="link" tabindex="0" title="Go to website homepage" onclick="showView('home')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('home')}">
             <span class="pf-mark" aria-hidden="true">۞</span>
-            <span class="pf-brand-copy"><b class="pf-brand-name">Noor-E-Quran</b><small class="pf-brand-tag">Learn · Practice · Excel</small></span>
+            <span class="pf-brand-copy"><b class="pf-brand-name">Quran Moallim</b><small class="pf-brand-tag">Learn · Practice · Excel</small></span>
           </div>
           <nav class="pf-mid pf-links" aria-label="Portal footer links">
             <a href="javascript:void(0)" onclick="legalGo('legalTerms')">Terms</a>
@@ -521,7 +527,7 @@
             <a class="pf-li" href="#" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></a>
           </div>
           <div class="pf-base">
-            <span>© <span class="portal-year">2026</span> <span class="pf-brand-name">Noor-E-Quran</span>. All rights reserved.</span>
+            <span>© <span class="portal-year">2026</span> <span class="pf-brand-name">Quran Moallim</span>. All rights reserved.</span>
             <span>Secure learning portal</span>
           </div>
         </footer>
@@ -585,7 +591,7 @@
                 <footer class="portal-foot" aria-label="Portal footer">
           <div class="pf-left pf-brand" role="link" tabindex="0" title="Go to website homepage" onclick="showView('home')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('home')}">
             <span class="pf-mark" aria-hidden="true">۞</span>
-            <span class="pf-brand-copy"><b class="pf-brand-name">Noor-E-Quran</b><small class="pf-brand-tag">Learn · Practice · Excel</small></span>
+            <span class="pf-brand-copy"><b class="pf-brand-name">Quran Moallim</b><small class="pf-brand-tag">Learn · Practice · Excel</small></span>
           </div>
           <nav class="pf-mid pf-links" aria-label="Portal footer links">
             <a href="javascript:void(0)" onclick="legalGo('legalTerms')">Terms</a>
@@ -602,7 +608,7 @@
             <a class="pf-li" href="#" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></a>
           </div>
           <div class="pf-base">
-            <span>© <span class="portal-year">2026</span> <span class="pf-brand-name">Noor-E-Quran</span>. All rights reserved.</span>
+            <span>© <span class="portal-year">2026</span> <span class="pf-brand-name">Quran Moallim</span>. All rights reserved.</span>
             <span>Secure learning portal</span>
           </div>
         </footer>
@@ -795,7 +801,7 @@
       <div class="card" id="cardSiteBrand" style="margin-top:12px">
         <h3 style="margin:0">Site Identity</h3>
         <p class="muted" style="font-size:12px;margin:4px 0 0">Academy name + tagline shown in the top bar, footer and browser tab. News label prefixes the ticker.</p>
-        <div class="row2"><div><label class="f">Site name *</label><input id="wsBrand" placeholder="Noor-E-Quran"></div><div><label class="f">Tagline</label><input id="wsTagline" placeholder="Learn Quran Online"></div></div>
+        <div class="row2"><div><label class="f">Site name *</label><input id="wsBrand" placeholder="Quran Moallim"></div><div><label class="f">Tagline</label><input id="wsTagline" placeholder="Learn Quran Online"></div></div>
         <div><label class="f">News ticker label</label><input id="wsNewsLabel" placeholder="✦ Daily Dua"></div>
         <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button class="btn green small" onclick="saveSettingsUI()">Save website settings</button><span id="wsMsgBrand" class="muted"></span></div>
       </div>
@@ -941,7 +947,7 @@
         <footer class="portal-foot" aria-label="Portal footer">
           <div class="pf-left pf-brand" role="link" tabindex="0" title="Go to website homepage" onclick="showView('home')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('home')}">
             <span class="pf-mark" aria-hidden="true">۞</span>
-            <span class="pf-brand-copy"><b class="pf-brand-name">Noor-E-Quran</b><small class="pf-brand-tag">Learn · Practice · Excel</small></span>
+            <span class="pf-brand-copy"><b class="pf-brand-name">Quran Moallim</b><small class="pf-brand-tag">Learn · Practice · Excel</small></span>
           </div>
           <nav class="pf-mid pf-links" aria-label="Portal footer links">
             <a href="javascript:void(0)" onclick="legalGo('legalTerms')">Terms</a>
@@ -958,7 +964,7 @@
             <a class="pf-li" href="#" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></a>
           </div>
           <div class="pf-base">
-            <span>© <span class="portal-year">2026</span> <span class="pf-brand-name">Noor-E-Quran</span>. All rights reserved.</span>
+            <span>© <span class="portal-year">2026</span> <span class="pf-brand-name">Quran Moallim</span>. All rights reserved.</span>
             <span>Secure learning portal</span>
           </div>
         </footer>
@@ -970,7 +976,7 @@
   <!-- LEGAL -->
   <section id="view-legal" class="hidden">
     <div class="card" id="legalTerms"><h2 style="margin-top:0">Terms &amp; Conditions</h2>
-      <p class="muted" id="legalBrandIntro">Noor-E-Quran provides live online Quran tutoring.</p>
+      <p class="muted" id="legalBrandIntro">Quran Moallim provides live online Quran tutoring.</p>
       <ul style="font-size:14px;line-height:1.8">
         <li>Classes are 1-on-1 or small groups at mutually agreed times. Reschedule at least 6 hours ahead from your portal.</li>
         <li>Parents/students join with their Room ID; sharing it with outsiders is not allowed.</li>
@@ -1200,7 +1206,7 @@
 </div>
 <footer class="home-footer public-site-footer" id="home-contact">
   <div class="home-footer-main">
-    <div class="home-footer-brand"><span>۞</span><div><b id="homeFootBrand">Noor-E-Quran</b><small id="homeFootTag">Learn · Practice · Excel</small></div></div>
+    <div class="home-footer-brand"><span class="has-site-logo" data-site-default-html="۞"><img src="https://res.cloudinary.com/y2or64b9/image/upload/v1796407818/quranmoallim/site/kd7qsuhukgejiyq4vrrn.png" alt="Academy logo"></span><div><b id="homeFootBrand">Quran Moallim</b><small id="homeFootTag">Learn · Practice · Excel</small></div></div>
     <div class="home-footer-links"><b>Explore</b><a href="/courses">Courses</a><a href="/blog">Blog</a><a href="javascript:void(0)" onclick="footerGo('home-about-inline')">About Us</a><a href="javascript:void(0)" onclick="footerGo('home-testimonial')">Testimonials</a><a href="javascript:void(0)" onclick="footerGo('sec-faq')">FAQs</a><a href="javascript:void(0)" onclick="showView('tregister')">Join as a Teacher</a></div>
     <div class="home-footer-connect"><b>Connect With Us</b><div class="home-social-icons" id="homeSocialIcons">
       <a class="pf-wa" href="javascript:void(0)" onclick="toast('Reach us on WhatsApp for quick support.')" aria-label="WhatsApp" title="WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg></a>
@@ -1212,7 +1218,7 @@
     </div></div>
     <div class="home-footer-tag">Spreading the Light of Quran<br>Across the World</div>
   </div>
-  <div class="home-footer-bottom"><span id="homeFootCopyright">© <span id="homeFootYear">2026</span> Noor-E-Quran. All rights reserved.</span><span><a href="javascript:void(0)" onclick="showView('legal')">Privacy Policy</a>　|　<a href="javascript:void(0)" onclick="showView('legal')">Terms &amp; Conditions</a></span></div>
+  <div class="home-footer-bottom"><span id="homeFootCopyright">© <span id="homeFootYear">2026</span> Quran Moallim. All rights reserved.</span><span><a href="javascript:void(0)" onclick="showView('legal')">Privacy Policy</a>　|　<a href="javascript:void(0)" onclick="showView('legal')">Terms &amp; Conditions</a></span></div>
 </footer>
 <footer class="site-footer" hidden>
   <div class="foot-in">
@@ -1244,7 +1250,7 @@
         <p class="foot-wa" id="footWaTxt"></p>
       </div>
     </div>
-    <div class="foot-base" dir="ltr">© <span id="footYear">2026</span> <span id="footBrand">Noor-E-Quran</span> • <span id="footTag">Learn Quran Online</span> • Demo payments only • <span id="footNote">Jazakum Allahu Khairan</span></div>
+    <div class="foot-base" dir="ltr">© <span id="footYear">2026</span> <span id="footBrand">Quran Moallim</span> • <span id="footTag">Learn Quran Online</span> • Demo payments only • <span id="footNote">Jazakum Allahu Khairan</span></div>
   </div>
 </footer>
 
@@ -1410,7 +1416,7 @@
 <!-- API/WS hosts are defined once in src/config.js. Set window.NQ_API_BASE /
      window.NQ_WS_BASE in a snippet above that script only when deploying a fork. -->
 <script src="src/config.js?v=site-identity-2026-12-04-v1"></script>
-<script src="src/app.js?v=public-nav-2026-12-06-v1"></script>
+<script src="src/app.js?v=public-nav-2026-12-06-v2"></script>
 <script src="src/startup-wizard.js?v=site-identity-2026-12-04-v1"></script>
 <script src="src/dashboard-guide.js?v=site-identity-2026-12-04-v1"></script>
 </body>
