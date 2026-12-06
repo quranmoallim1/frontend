@@ -29,12 +29,24 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
       assert.equal(assetRequests.at(-1).search, "?course=daily-duas");
     });
 
+    await t.test("passes the canonical classroom path through unchanged", async () => {
+      globalThis.fetch = async () => {
+        throw new Error("SPA routes must not request landing-page data");
+      };
+
+      const request = new Request("https://site.test/classroom");
+      const response = await worker.fetch(request, env, {});
+
+      assert.equal(response.status, 200);
+      assert.equal(assetRequests.at(-1).pathname, "/classroom");
+    });
+
     await t.test("rewrites valid classroom URLs to the app shell", async () => {
       const request = new Request("https://site.test/liveclass/teacher?lesson=42");
       const response = await worker.fetch(request, env, {});
 
       assert.equal(response.status, 200);
-      assert.equal(assetRequests.at(-1).pathname, "/index.html");
+      assert.equal(assetRequests.at(-1).pathname, "/");
       assert.equal(assetRequests.at(-1).search, "?lesson=42");
     });
 

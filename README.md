@@ -29,7 +29,8 @@ This Worker is configured in `wrangler.jsonc`:
   a 404 instead of silently displaying the home view
 - `/assets/*`, `/src/*`, and `/index.html` are served directly without a Worker
   invocation
-- `_redirects` remains a fallback for the `/liveclass/*` pages
+- `/classroom` is the canonical classroom URL; the Worker also recognizes
+  `/liveclass/<role>` as a compatibility route
 - a Cron Trigger runs the backend lesson lifecycle every minute
 
 The course CTA uses `/register?course=<slug>` so the selected course is carried

@@ -947,7 +947,7 @@ export default {
 
     if (isRead) {
       if (/^\/liveclass\/(admin|teacher|student|parent)\/?$/.test(url.pathname)) {
-        const indexUrl = new URL("/index.html" + url.search, url.origin);
+        const indexUrl = new URL("/" + url.search, url.origin);
         return env.ASSETS.fetch(new Request(indexUrl, request));
       }
 
