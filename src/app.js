@@ -892,7 +892,9 @@ function renderStatic(){
       (courseKey.indexOf("tajweed")>=0)?"https://www.qurankonnect.com/assets/hero-teacher-DH5-0HGU.jpg":
       "https://www.quraninteractive.com/_next/image?url=%2Fassets%2Fhero%2Ffemale-quran-teacher-for-kids-cover.jpg&w=1200&q=75";
     var courseHref="/courses/"+encodeURIComponent(c.slug||c.id||"");
-    d.innerHTML="<img class='course-photo' src='"+esc(safeImageUrl(c.imageUrl)||coursePhoto)+"' alt='"+esc(c.name)+" course lesson' loading='lazy'><div class='course-card-body'><span class='tag'>"+esc(c.level||"")+"</span> <span class='tag'>"+esc(c.dur||"")+"</span><h3>"+esc(c.name)+"</h3><div class='muted'>"+esc(c.desc||"")+"</div><div class='price' style='margin:8px 0'>"+(+c.fee>0?("$"+esc(String(c.fee))+" / month"):"Fee confirmed after registration")+"</div><a class='btn line small' href='"+esc(courseHref)+"'>View Course →</a></div>";
+    var courseDetails=[c.level,c.dur,c.classDurationMin?String(c.classDurationMin)+" min/class":"",c.daysPerWeek?String(c.daysPerWeek)+" days/week":""].filter(function(value){return String(value||"").trim();});
+    var courseMeta=courseDetails.map(function(value){return "<span class='course-meta-item'>"+esc(String(value))+"</span>";}).join("");
+    d.innerHTML="<img class='course-photo' src='"+esc(safeImageUrl(c.imageUrl)||coursePhoto)+"' alt='"+esc(c.name)+" course lesson' loading='lazy'><div class='course-card-body'><div class='course-meta'>"+courseMeta+"</div><h3>"+esc(c.name)+"</h3><div class='muted'>"+esc(c.desc||"")+"</div><div class='price' style='margin:8px 0'>"+(+c.fee>0?("$"+esc(String(c.fee))+" / month"):"Fee confirmed after registration")+"</div><a class='btn line small' href='"+esc(courseHref)+"'>View Course →</a></div>";
     cg.appendChild(d);
   });
     if(!cg.children.length) cg.innerHTML="<div class='muted'>Course information is being updated. Please check back soon.</div>";
@@ -2738,7 +2740,7 @@ window.editCourse=function(id){
   var c=COURSES.find(function(x){return x.id===id;}); if(!c) return;
   editingCourseId=id;
   var w=$("courseFormWrap"); if(w) w.classList.remove("hidden");
-  $("mcName").value=c.name||""; $("mcFee").value=c.fee||0; $("mcDur").value=c.dur||""; $("mcLevel").value=c.level||""; $("mcDesc").value=c.desc||"";
+  $("mcName").value=c.name||""; $("mcFee").value=c.fee||0; $("mcDur").value=c.dur||""; $("mcLevel").value=c.level||""; $("mcClassDuration").value=c.classDurationMin||""; $("mcDaysPerWeek").value=c.daysPerWeek||""; $("mcDesc").value=c.desc||"";
   if($("mcTagline")) $("mcTagline").value=c.tagline||""; if($("mcOverview")) $("mcOverview").value=c.overview||""; if($("mcOutcomes")) $("mcOutcomes").value=c.outcomes||""; if($("mcMetaTitle")) $("mcMetaTitle").value=c.metaTitle||""; if($("mcMetaDesc")) $("mcMetaDesc").value=c.metaDescription||"";
   var image=$("mcImage"), preview=$("mcImagePreview"), previewWrap=$("mcImagePreviewWrap");
   if(image){ image.value=""; image.dataset.imageUrl=c.imageUrl||""; image.dataset.imageData=""; }
@@ -2757,7 +2759,7 @@ window.toggleCourseForm=function(){
   w.classList.toggle("hidden",!opening);
   if(opening){ cancelCourseEdit(); if($("mcName")) $("mcName").focus(); w.scrollIntoView(); }
 };
-window.cancelCourseEdit=function(){ editingCourseId=""; $("mcName").value=""; $("mcFee").value=40; $("mcDur").value=""; $("mcLevel").value=""; $("mcDesc").value=""; ["mcTagline","mcOverview","mcOutcomes","mcMetaTitle","mcMetaDesc"].forEach(function(id){ if($(id)) $(id).value=""; }); var image=$("mcImage"), previewWrap=$("mcImagePreviewWrap"); if(image){image.value="";image.dataset.imageUrl="";image.dataset.imageData="";} if(previewWrap) previewWrap.classList.add("hidden"); $("mcSaveBtn").textContent="Add Course"; var m=$("mcMsg"); if(m) m.textContent=""; };
+window.cancelCourseEdit=function(){ editingCourseId=""; $("mcName").value=""; $("mcFee").value=40; $("mcDur").value=""; $("mcLevel").value=""; $("mcClassDuration").value=""; $("mcDaysPerWeek").value=""; $("mcDesc").value=""; ["mcTagline","mcOverview","mcOutcomes","mcMetaTitle","mcMetaDesc"].forEach(function(id){ if($(id)) $(id).value=""; }); var image=$("mcImage"), previewWrap=$("mcImagePreviewWrap"); if(image){image.value="";image.dataset.imageUrl="";image.dataset.imageData="";} if(previewWrap) previewWrap.classList.add("hidden"); $("mcSaveBtn").textContent="Add Course"; var m=$("mcMsg"); if(m) m.textContent=""; };
 window.previewCourseImage=async function(input){
   var file=input&&input.files&&input.files[0]; if(!file) return;
   var m=$("mcMsg");
@@ -2781,7 +2783,11 @@ window.saveCourseForm=async function(){
       imageUrl=uploaded.url;
     }catch(e){ m.textContent="Image upload failed: "+friendlyErr(e); return; }
   }
-  var payload=authPayload({id:editingCourseId||undefined,name:$("mcName").value.trim(),fee:+$("mcFee").value||0,dur:$("mcDur").value.trim(),level:$("mcLevel").value.trim(),desc:$("mcDesc").value.trim(),tagline:($("mcTagline")||{}).value||"",overview:($("mcOverview")||{}).value||"",outcomes:($("mcOutcomes")||{}).value||"",metaTitle:($("mcMetaTitle")||{}).value||"",metaDescription:($("mcMetaDesc")||{}).value||"",imageUrl:imageUrl,active:cur?cur.active!==false:true});
+  var classDurationRaw=$("mcClassDuration").value.trim(), daysPerWeekRaw=$("mcDaysPerWeek").value.trim();
+  var classDurationMin=classDurationRaw?Number(classDurationRaw):null, daysPerWeek=daysPerWeekRaw?Number(daysPerWeekRaw):null;
+  if(classDurationMin!==null&&(!Number.isInteger(classDurationMin)||classDurationMin<1)){m.textContent="Class duration must be a positive number of minutes.";return;}
+  if(daysPerWeek!==null&&(!Number.isInteger(daysPerWeek)||daysPerWeek<1||daysPerWeek>7)){m.textContent="Days per week must be a number from 1 to 7.";return;}
+  var payload=authPayload({id:editingCourseId||undefined,name:$("mcName").value.trim(),fee:+$("mcFee").value||0,dur:$("mcDur").value.trim(),level:$("mcLevel").value.trim(),classDurationMin:classDurationMin,daysPerWeek:daysPerWeek,desc:$("mcDesc").value.trim(),tagline:($("mcTagline")||{}).value||"",overview:($("mcOverview")||{}).value||"",outcomes:($("mcOutcomes")||{}).value||"",metaTitle:($("mcMetaTitle")||{}).value||"",metaDescription:($("mcMetaDesc")||{}).value||"",imageUrl:imageUrl,active:cur?cur.active!==false:true});
   if(!payload.name){ m.textContent="Name required."; return; }
   try{ await rpc("saveCourse",payload); m.textContent="✓ Saved — live for all visitors."; cancelCourseEdit(); await loadCatalog(); toast("Courses updated."); }
   catch(e){ m.textContent="Error: "+e.message; }

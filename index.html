@@ -999,7 +999,8 @@
           <div id="mgrCourses"></div>
           <div id="courseFormWrap" class="hidden" style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px">
             <div class="row2"><div><label class="f">Course name *</label><input id="mcName" placeholder="e.g. Weekend Hifz"></div><div><label class="f">Fee $/month</label><input id="mcFee" type="number" value="40"></div></div>
-            <div class="row2"><div><label class="f">Duration</label><input id="mcDur" placeholder="6 months"></div><div><label class="f">Level</label><input id="mcLevel" placeholder="Intermediate"></div></div>
+            <div class="row2"><div><label class="f" for="mcDur">Course length</label><input id="mcDur" placeholder="e.g. 6 months"></div><div><label class="f" for="mcLevel">Level</label><input id="mcLevel" list="mcLevelOptions" maxlength="60" placeholder="Beginner, Intermediate, Advanced"><datalist id="mcLevelOptions"><option value="Beginner"><option value="Intermediate"><option value="Advanced"><option value="All levels"></datalist></div></div>
+            <div class="row2"><div><label class="f" for="mcClassDuration">Class duration (minutes)</label><input id="mcClassDuration" type="number" min="1" step="1" placeholder="e.g. 30"></div><div><label class="f" for="mcDaysPerWeek">Days per week</label><input id="mcDaysPerWeek" type="number" min="1" max="7" step="1" placeholder="e.g. 3"></div></div>
             <label class="f">Description</label><input id="mcDesc" placeholder="Short description">
             <details style="margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px">
               <summary style="cursor:pointer;font-weight:700;font-size:13px">Course page content &amp; SEO (optional)</summary>
