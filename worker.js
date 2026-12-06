@@ -35,6 +35,13 @@ function safeUrl(value) {
   return /^https:\/\//i.test(url) ? url : "";
 }
 
+function cloudinaryImageVariant(value, width, height) {
+  const image = safeUrl(value);
+  const match = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.*)$/i.exec(image);
+  if (!match) return image;
+  return match[1] + "f_webp,q_auto,w_" + width + ",h_" + height + ",c_fill,g_auto/" + match[2];
+}
+
 function safeImageUrl(value) {
   const url = String(value || "").trim();
   return /^data:image\//i.test(url) ? url : safeUrl(url);
@@ -401,6 +408,7 @@ section.block h2{font-size:24px;margin:0 0 14px;letter-spacing:-.2px}
 .course-card:hover{border-color:var(--green);transform:translateY(-3px);box-shadow:0 18px 34px -28px rgba(13,92,70,.55)}
 .course-card .thumb{aspect-ratio:16/9;background:linear-gradient(135deg,#0d5c46,#12795c);display:grid;place-items:center;color:rgba(255,255,255,.85);font-size:44px}
 .course-card .thumb img{width:100%;height:100%;object-fit:cover}
+.blog-card .thumb{width:100%;aspect-ratio:16/9;overflow:hidden}
 .course-card .body{padding:18px;display:flex;flex-direction:column;flex:1}
 .course-card h2{font-size:18px;margin:0 0 6px}
 .course-card p{font-size:13.5px;color:var(--muted);margin:0 0 14px;flex:1}
@@ -805,10 +813,10 @@ function renderBlogIndex(pages, site) {
   });
   const cards = posts.map(function (p) {
     const slug = landingSlug(p);
-    const image = safeUrl(p.imageUrl || p.image_url || "");
+    const image = cloudinaryImageVariant(p.imageUrl || p.image_url || "", 640, 360);
     const excerpt = truncate(plainText(p.body), 170);
-    return '<a class="course-card" href="/' + esc(slug) + '/">' +
-      '<div class="thumb">' + (image ? '<img src="' + esc(image) + '" alt="' + esc(p.title) + '" loading="lazy">' : "۞") + "</div>" +
+    return '<a class="course-card blog-card" href="/' + esc(slug) + '/">' +
+      '<div class="thumb">' + (image ? '<img src="' + esc(image) + '" width="640" height="360" alt="' + esc(p.title) + '" loading="lazy" decoding="async">' : "۞") + "</div>" +
       '<div class="body"><h2>' + esc(p.title) + "</h2>" +
       "<p>" + esc(excerpt || p.tagline || "Read the full article.") + "</p>" +
       '<span class="more">Read article →</span></div></a>';
@@ -856,6 +864,7 @@ function renderLandingPage(page, site) {
   const isReady = bodyText.length > 0;
   const tagline = page.tagline || "";
   const image = safeUrl(page.imageUrl || page.image_url || "");
+  const heroImage = cloudinaryImageVariant(page.imageUrl || page.image_url || "", 1200, 825);
   const title = page.metaTitle || (page.title + " | " + site.brand);
   const description = page.metaDescription || tagline || site.tagline;
   const keywords = String(page.keywords || "").trim();
@@ -895,7 +904,7 @@ function renderLandingPage(page, site) {
     "</div>",
     "</div>",
     image
-      ? '<div class="hero-visual"><img src="' + esc(image) + '" alt="' + esc(page.title) + '" loading="eager"></div>'
+      ? '<div class="hero-visual"><img src="' + esc(heroImage) + '" width="1200" height="825" alt="' + esc(page.title) + '" loading="eager"></div>'
       : '<div class="hero-visual" aria-hidden="true"><span class="hero-glyph">۞</span></div>',
     "</section>",
     bodyText ? '<section class="block"><div class="prose">' + renderBody(page.body) + "</div></section>" : "",

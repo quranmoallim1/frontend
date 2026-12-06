@@ -144,6 +144,38 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
       assert.doesNotMatch(html, /<\/style><script>alert\(1\)<\/script>/);
     });
 
+    await t.test("renders blog featured images as uniform, optimized WebP variants", async () => {
+      globalThis.fetch = async (input) => {
+        const pathname = new URL(String(input)).pathname;
+        if (pathname === "/api/content/") return Response.json({});
+        if (pathname === "/api/landing-pages/") {
+          return Response.json([{
+            slug: "featured-image-test",
+            title: "Featured Image Test",
+            body: "<p>Test post content.</p>",
+            imageUrl: "https://res.cloudinary.com/demo/image/upload/v123/quranmoallim/blog.jpg",
+          }]);
+        }
+        throw new Error("Unexpected backend request: " + pathname);
+      };
+
+      const blogResponse = await worker.fetch(new Request("https://site.test/blog"), env, {});
+      assert.equal(blogResponse.status, 200);
+      const blogHtml = await blogResponse.text();
+      assert.match(blogHtml, /class="course-card blog-card"/);
+      assert.match(blogHtml, /src="https:\/\/res\.cloudinary\.com\/demo\/image\/upload\/f_webp,q_auto,w_640,h_360,c_fill,g_auto\/v123\/quranmoallim\/blog\.jpg" width="640" height="360"/);
+      assert.match(blogHtml, /<div class="thumb"><img/);
+
+      const postResponse = await worker.fetch(
+        new Request("https://site.test/featured-image-test/"),
+        env,
+        {},
+      );
+      assert.equal(postResponse.status, 200);
+      const postHtml = await postResponse.text();
+      assert.match(postHtml, /f_webp,q_auto,w_1200,h_825,c_fill,g_auto\/v123\/quranmoallim\/blog\.jpg/);
+    });
+
     await t.test("renders course details with the shared public shell", async () => {
       globalThis.fetch = async (input) => {
         const pathname = new URL(String(input)).pathname;
