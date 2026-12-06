@@ -576,10 +576,12 @@ window.showView=function(name){
   });
   var portalMode=["parent","student","teacher","admin"].indexOf(name)>=0;
   var publicMode=["home","register","tregister"].indexOf(name)>=0;
+  var publicSite=["home","register","tregister","account","legal"].indexOf(name)>=0;
   document.body.classList.toggle("registration-mode",name==="register");
   document.body.classList.toggle("portal-mode",portalMode);
   document.body.classList.toggle("home-mode",name==="home");
   document.body.classList.toggle("public-mode",publicMode);
+  document.body.classList.toggle("public-site",publicSite);
   document.querySelectorAll("#mainNav button").forEach(function(b){
     b.classList.toggle("active", b.getAttribute("data-view")===name);
   });
@@ -592,7 +594,7 @@ window.showView=function(name){
       history.replaceState(null,"",currentUser?"/classroom":classroomUrl);
     }else{
       if(currentUser&&liveClassRoleFromPath()) history.replaceState(null,"","/");
-      history.replaceState(null,"","/"+name+(name==="register"?location.search:""));
+      history.replaceState(null,"",name==="home"?"/":"/"+name+(name==="register"?location.search:""));
     }
   }catch(e){}
   window.scrollTo(0,0);
@@ -6753,7 +6755,8 @@ function boot(){
     }
   }
   if(pathname==="/dashboard"||pathname.indexOf("/dashboard/")===0){ goPortal(); return; }
-  if(pathname==="/"||pathname==="/home") showView("home");
+  if(pathname==="/home"){ try{history.replaceState(null,"","/");}catch(e){} pathname="/"; }
+  if(pathname==="/") showView("home");
 };
   try{ window.addEventListener("popstate",function(){ window.routeHash(); }); }catch(e){}
   /* Restore the saved user before opening a direct live-class URL or dashboard route. */

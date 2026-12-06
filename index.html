@@ -15,9 +15,9 @@
 <meta property="og:url" content="https://quranmoallim.online/">
 <meta name="twitter:card" content="summary">
 <link id="siteFavicon" rel="icon">
-<link rel="stylesheet" href="src/styles.css?v=auth-logos-2026-12-06-v3">
+<link rel="stylesheet" href="src/styles.css?v=public-nav-2026-12-06-v1">
 </head>
-<body class="home-mode public-mode">
+<body class="home-mode public-mode public-site">
 
 
 <header class="site-header">
@@ -45,6 +45,11 @@
     </div>
     <div class="topbar-in">
       <div class="brand" onclick="showView('home')" title="Go to website homepage" role="link" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('home')}"><div class="brand-mark" data-brand-mark="1">۞</div><div><span id="brandName">Noor-E-Quran</span><small id="brandTagline">Learn Quran Online</small></div></div>
+      <nav class="public-nav" id="publicNav" aria-label="Site">
+        <a href="/">Home</a>
+        <a href="/courses">Courses</a>
+        <a href="/blog">Blog</a>
+      </nav>
       <nav class="mainnav" id="mainNav">
         <button data-view="classroom">Classroom</button>
         <button data-view="register">Register</button>
@@ -1169,7 +1174,7 @@
 <footer class="home-footer public-site-footer" id="home-contact">
   <div class="home-footer-main">
     <div class="home-footer-brand"><span>۞</span><div><b id="homeFootBrand">Noor-E-Quran</b><small id="homeFootTag">Learn · Practice · Excel</small></div></div>
-    <div class="home-footer-links"><b>Explore</b><a href="javascript:void(0)" onclick="footerGo('home-about-inline')">About Us</a><a href="javascript:void(0)" onclick="footerGo('home-testimonial')">Testimonials</a><a href="javascript:void(0)" onclick="footerGo('sec-faq')">FAQs</a><a href="javascript:void(0)" onclick="showView('tregister')">Join as a Teacher</a></div>
+    <div class="home-footer-links"><b>Explore</b><a href="/courses">Courses</a><a href="/blog">Blog</a><a href="javascript:void(0)" onclick="footerGo('home-about-inline')">About Us</a><a href="javascript:void(0)" onclick="footerGo('home-testimonial')">Testimonials</a><a href="javascript:void(0)" onclick="footerGo('sec-faq')">FAQs</a><a href="javascript:void(0)" onclick="showView('tregister')">Join as a Teacher</a></div>
     <div class="home-footer-connect"><b>Connect With Us</b><div class="home-social-icons" id="homeSocialIcons">
       <a class="pf-wa" href="javascript:void(0)" onclick="toast('Reach us on WhatsApp for quick support.')" aria-label="WhatsApp" title="WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg></a>
       <a class="pf-fb" href="javascript:void(0)" onclick="toast('Our Facebook page is coming soon - reach us on WhatsApp.')" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a>
@@ -1188,6 +1193,7 @@
       <div class="foot-col">
         <h4>Explore</h4>
         <a href="/courses">Courses</a>
+        <a href="/blog">Blog</a>
         <a href="javascript:void(0)" onclick="footerGo('sec-teachers')">Our Teachers</a>
         <a href="javascript:void(0)" onclick="footerGo('sec-faq')">FAQs</a>
         <a href="javascript:void(0)" class="foot-hot" onclick="showView('tregister')">★ Join as a Teacher</a>
@@ -1377,7 +1383,7 @@
 <!-- API/WS hosts are defined once in src/config.js. Set window.NQ_API_BASE /
      window.NQ_WS_BASE in a snippet above that script only when deploying a fork. -->
 <script src="src/config.js?v=site-identity-2026-12-04-v1"></script>
-<script src="src/app.js?v=auth-logos-2026-12-06-v2"></script>
+<script src="src/app.js?v=public-nav-2026-12-06-v1"></script>
 <script src="src/startup-wizard.js?v=site-identity-2026-12-04-v1"></script>
 <script src="src/dashboard-guide.js?v=site-identity-2026-12-04-v1"></script>
 </body>

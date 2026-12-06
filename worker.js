@@ -322,6 +322,9 @@ img{max-width:100%;display:block}
 .top-actions,.top-auth{display:flex;align-items:center;gap:8px}
 .top-auth-btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid #07583b;background:#07583b;color:#fff;padding:12px 22px;border-radius:24px;font-weight:800;font-size:12px;line-height:1;text-decoration:none;white-space:nowrap;box-shadow:0 3px 9px rgba(7,88,59,.12)}
 .top-auth-btn:hover{background:#0b6b4f}
+.public-nav{display:flex;align-items:center;gap:22px;margin-left:auto}
+.public-nav a{font-size:13px;font-weight:700;color:#33513f;text-decoration:none;white-space:nowrap;padding:6px 0;border-bottom:2px solid transparent}
+.public-nav a:hover,.public-nav a.selected{color:#07583b;border-bottom-color:#e6c65c}
 .brand-mark img,.home-footer-brand>span img{display:block;width:auto;height:100%;max-width:100%;object-fit:contain;font-size:11px;font-weight:600;line-height:1.2;letter-spacing:0;color:#68796f}
 main{padding:28px 0 64px}
 .crumbs{font-size:13px;color:var(--muted);margin:0 0 18px}
@@ -411,8 +414,17 @@ section.block h2{font-size:24px;margin:0 0 14px;letter-spacing:-.2px}
   .home-footer-brand,.home-footer-tag{grid-column:1/-1}
   .home-footer-tag{text-align:left}
 }
+@media(max-width:700px){
+  .topbar-in{flex-wrap:wrap;row-gap:6px}
+  .top-actions{margin-left:auto}
+  .public-nav{order:3;flex-basis:100%;justify-content:center;gap:18px;margin:0}
+  .public-nav a{font-size:12px}
+}
 @media(max-width:560px){
-  .topbar-in{min-height:58px;padding:5px 12px;gap:8px}
+  .topbar-in{min-height:58px;padding:5px 12px;gap:8px;flex-wrap:wrap;row-gap:6px}
+  .top-actions{margin-left:auto}
+  .public-nav{order:3;flex-basis:100%;justify-content:center;gap:18px;margin:0}
+  .public-nav a{font-size:12px}
   .brand{gap:5px}
   .brand-mark{width:36px;height:36px;font-size:22px}
   .brand-mark.has-site-logo{width:auto;max-width:140px;height:42px}
@@ -505,6 +517,7 @@ function shell(opts) {
     '</div><span class="lang-btn" aria-label="Site language: English"><svg class="lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>EN</span></div></div>',
     '<div class="topbar-in"><a class="brand" href="/" aria-label="' + esc(opts.site.brand) + ' homepage">',
     headerMark + '<span class="brand-copy"><strong>' + esc(opts.site.brand) + "</strong><small>" + esc(opts.site.tagline) + "</small></span></a>",
+    '<nav class="public-nav" aria-label="Site"><a href="/">Home</a><a href="/courses">Courses</a><a href="/blog">Blog</a></nav>',
     '<div class="top-actions"><nav class="top-auth" aria-label="Account">',
     '<a class="top-auth-btn" href="/account">Login</a><a class="top-auth-btn" href="/register">Register</a>',
     "</nav></div></div></div></header>",
@@ -513,7 +526,7 @@ function shell(opts) {
   const footer = [
     '<footer class="home-footer public-site-footer"><div class="home-footer-main">',
     '<div class="home-footer-brand">' + footerMark + '<div><b>' + esc(opts.site.brand) + "</b><small>" + esc(opts.site.tagline) + "</small></div></div>",
-    '<div class="home-footer-links"><b>Explore</b><a href="/#home-about-inline">About Us</a><a href="/#home-testimonial">Testimonials</a><a href="/#sec-faq">FAQs</a><a href="/tregister">Join as a Teacher</a></div>',
+    '<div class="home-footer-links"><b>Explore</b><a href="/courses">Courses</a><a href="/blog">Blog</a><a href="/#home-about-inline">About Us</a><a href="/#home-testimonial">Testimonials</a><a href="/#sec-faq">FAQs</a><a href="/tregister">Join as a Teacher</a></div>',
     '<div class="home-footer-connect"><b>Connect With Us</b><div class="home-social-icons">' + socialLinks + "</div></div>",
     '<div class="home-footer-tag">Spreading the Light of Quran<br>Across the World</div>',
     "</div><div class=\"home-footer-bottom\"><span>© " + new Date().getFullYear() + " " + esc(opts.site.brand) + ". All rights reserved.</span><span><a href=\"/legal\">Privacy Policy</a>　|　<a href=\"/legal\">Terms &amp; Conditions</a></span></div></footer>",
@@ -727,6 +740,57 @@ function renderCoursesIndex(data, site) {
   });
 }
 
+/* ----------------------------------------------------------- blog index */
+
+function renderBlogIndex(pages, site) {
+  const canonical = site.origin + "/blog";
+  const posts = (pages || []).filter(function (p) {
+    return plainText(p.body).length > 0;
+  });
+  const cards = posts.map(function (p) {
+    const slug = landingSlug(p);
+    const image = safeUrl(p.imageUrl || p.image_url || "");
+    const excerpt = truncate(plainText(p.body), 170);
+    return '<a class="course-card" href="/' + esc(slug) + '/">' +
+      '<div class="thumb">' + (image ? '<img src="' + esc(image) + '" alt="' + esc(p.title) + '" loading="lazy">' : "۞") + "</div>" +
+      '<div class="body"><h2>' + esc(p.title) + "</h2>" +
+      "<p>" + esc(excerpt || p.tagline || "Read the full article.") + "</p>" +
+      '<span class="more">Read article →</span></div></a>';
+  }).join("");
+
+  const body = [
+    '<div class="wrap">',
+    '<p class="crumbs"><a href="/">Home</a> <span>›</span> <span>Blog</span></p>',
+    '<section class="block"><h1 style="font-size:clamp(30px,4vw,42px);margin:0 0 12px;letter-spacing:-.5px">Quran Learning Blog</h1>',
+    '<p style="color:#5b6b63;max-width:70ch;margin:0 0 8px">Guidance, tips and articles on learning the Quran online — from choosing the right course to building a daily recitation habit.</p></section>',
+    posts.length ? '<div class="course-grid">' + cards + "</div>" : '<div class="empty">Articles are being prepared. Please check back soon.</div>',
+    '<section class="block" style="margin-top:40px"><div class="cta-band"><div><h2>Ready to start learning?</h2><p>Book a free trial class and we will recommend the right course for you.</p></div><a class="btn btn-primary" href="/register">Book free trial</a></div></section>',
+    "</div>",
+  ].join("");
+
+  const itemList = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    itemListElement: posts.map(function (p, i) {
+      return {
+        "@type": "ListItem",
+        position: i + 1,
+        name: p.title,
+        url: site.origin + "/" + landingSlug(p) + "/",
+      };
+    }),
+  };
+
+  return shell({
+    title: "Quran Learning Blog | " + site.brand,
+    description: "Articles and guidance on learning the Quran online: choosing a course, Tajweed, Hifz, and building a daily Quran habit with qualified teachers.",
+    canonical: canonical,
+    site: site,
+    body: body,
+    structured: itemList,
+  });
+}
+
 /* --------------------------------------------------------- landing pages */
 
 function renderLandingPage(page, site) {
@@ -804,6 +868,7 @@ function renderSitemap(data, site) {
   const urls = [
     { loc: site.origin + "/", priority: "1.0", changefreq: "weekly" },
     { loc: site.origin + "/courses", priority: "0.9", changefreq: "weekly" },
+    { loc: site.origin + "/blog", priority: "0.7", changefreq: "weekly" },
   ].concat(data.courses.map(function (c) {
     return { loc: site.origin + "/courses/" + courseSlug(c), priority: "0.8", changefreq: "monthly" };
   })).concat((data.landingPages || []).filter(function (p) {
@@ -919,7 +984,6 @@ async function cachedPage(request, ctx, build, maxAge) {
 
 const SPA_ROUTES = new Set([
   "/",
-  "/home",
   "/register",
   "/tregister",
   "/classroom",
@@ -967,6 +1031,20 @@ async function handleCoursesIndex(request, env, ctx) {
     return htmlResponse(errorPage(site, "The course directory is temporarily unavailable."), 503, request, 0);
   }
   return cachedPage(request, ctx, function () { return renderCoursesIndex(data, site); }, 300);
+}
+
+async function handleBlogIndex(request, env, ctx) {
+  const url = new URL(request.url);
+  let pages, site;
+  try {
+    const contentPromise = loadSiteContent(env);
+    pages = await fetchLandingPages(env);
+    site = siteContext(env, url, await contentPromise);
+  } catch (error) {
+    site = siteContext(env, url, null);
+    return htmlResponse(errorPage(site, "The blog is temporarily unavailable."), 503, request, 0);
+  }
+  return cachedPage(request, ctx, function () { return renderBlogIndex(pages, site); }, 300);
 }
 
 async function handleLandingPage(request, env, ctx, slug) {
@@ -1051,6 +1129,13 @@ export default {
         const match = /^\/courses\/([A-Za-z0-9_-]+)\/?$/.exec(url.pathname);
         if (match) {
           return await handleCoursePage(request, env, ctx, match[1]);
+        }
+        if (url.pathname === "/blog" || url.pathname === "/blog/") {
+          return await handleBlogIndex(request, env, ctx);
+        }
+        // The homepage lives at "/" only; keep old /home links working.
+        if (url.pathname === "/home" || url.pathname === "/home/") {
+          return redirectResponse("/", request);
         }
         // Top-level SEO landing pages (e.g. /quran-classes-uk/).
         const landing = /^\/([A-Za-z0-9][A-Za-z0-9-]*)\/?$/.exec(url.pathname);

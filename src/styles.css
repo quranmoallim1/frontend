@@ -43,6 +43,11 @@ nav.mainnav button.active,nav.mainnav button:hover{background:var(--gold);color:
 #hamburgerBtn{display:none!important}
 .top-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
 nav.mainnav{margin-left:0}
+.public-nav{display:none;align-items:center;gap:22px;margin-left:auto}
+body.public-site .public-nav{display:flex}
+body.public-site .top-actions{margin-left:8px}
+.public-nav a{color:#33513f;text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap;padding:6px 0;border-bottom:2px solid transparent}
+.public-nav a:hover{color:#07583b;border-bottom-color:#e6c65c}
 .lang-wrap,.acct-wrap{position:relative}
 .lang-btn{
   display:inline-flex;align-items:center;gap:6px;
@@ -159,6 +164,9 @@ nav.mainnav{margin-left:0}
   .top-actions{order:2;margin-left:auto;flex-basis:auto;flex-wrap:nowrap}
   nav.mainnav{display:flex;order:3;flex-basis:100%;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:2px}
   nav.mainnav button{width:auto;flex:0 0 auto;text-align:center;padding:8px 12px}
+  body.public-site .public-nav{order:3;flex-basis:100%;justify-content:center;gap:18px;margin:0;padding:2px 0}
+  body.public-site .public-nav a{font-size:12px}
+  body.public-site .top-actions{margin-left:auto}
   .brand small{font-size:10px}
   .hero{padding:24px 18px}
   .hero h1{font-size:26px}
@@ -1563,9 +1571,9 @@ body.portal-mode .chat-drawer-head{
 /* Screenshot-matched Noor-E-Quran public homepage */
 body.home-mode{background:#fffdf7;color:#171b17}
 /* Public marketing chrome: home + teacher registration share the unified header/footer */
-body.public-mode .site-footer{display:none!important}
-body.public-mode .home-footer{display:block!important}
-body:not(.public-mode) .home-footer{display:none!important}
+body.public-site .site-footer{display:none!important}
+body.public-site .home-footer{display:block!important}
+body:not(.public-site) .home-footer{display:none!important}
 body.public-mode nav.mainnav{display:none!important}
 body:not(.portal-mode) nav.mainnav{display:none!important}
 body:not(.portal-mode) .news-ticker{display:none!important}
