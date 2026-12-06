@@ -1,0 +1,40 @@
+# Quran Moallim
+
+> Quran Moallim is an online Quran academy offering live, one-to-one Quran lessons for children and adults with qualified male and female teachers.
+
+## Main pages
+
+- [Home](https://quranmoallim.online/): Academy overview, learning approach, teachers, and trial information.
+- [Courses](https://quranmoallim.online/courses): Browse online Quran and Islamic studies courses.
+- [Blog](https://quranmoallim.online/blog): Articles and guidance about learning the Quran online.
+
+## Course pages
+
+- [Noorani Qaida](https://quranmoallim.online/courses/noorani-qaida)
+- [Qirat Course](https://quranmoallim.online/courses/qirat-course)
+- [Quranic Arabic Grammar](https://quranmoallim.online/courses/quranic-arabic-grammar)
+- [Advanced Tajweed](https://quranmoallim.online/courses/advanced-tajweed)
+- [Quran Tafseer](https://quranmoallim.online/courses/quran-tafseer)
+- [Quran Translation](https://quranmoallim.online/courses/quran-translation)
+- [Namaz and Wudu](https://quranmoallim.online/courses/namaz-wudu)
+- [Basic Islamic Studies](https://quranmoallim.online/courses/basic-islamic-studies)
+- [Hifz ul Quran](https://quranmoallim.online/courses/hifz-ul-quran)
+- [Quran with Tajweed](https://quranmoallim.online/courses/quran-with-tajweed)
+- [Quran Nazra](https://quranmoallim.online/courses/quran-nazra)
+- [Daily Duas Memorization](https://quranmoallim.online/courses/daily-duas-memorization)
+
+## Learning pages
+
+- [Online Quran classes for kids](https://quranmoallim.online/online-quran-classes-for-kids/)
+- [Quran classes for adults](https://quranmoallim.online/quran-classes-for-adults/)
+- [Online Quran Tajweed classes](https://quranmoallim.online/online-quran-tajweed-classes/)
+- [Online Hifz classes](https://quranmoallim.online/online-hifz-classes/)
+- [Online female Quran teacher](https://quranmoallim.online/female-quran-teacher-online/)
+- [Quran classes in the USA](https://quranmoallim.online/quran-classes-usa/)
+- [Quran classes in the UK](https://quranmoallim.online/quran-classes-uk/)
+- [Quran classes in Canada](https://quranmoallim.online/quran-classes-canada/)
+- [Quran classes in Australia](https://quranmoallim.online/quran-classes-in-australia/)
+
+## Discovery
+
+- [XML sitemap](https://quranmoallim.online/sitemap.xml): Current public URLs for search engines and other crawlers.
