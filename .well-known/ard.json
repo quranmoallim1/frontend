@@ -1,0 +1,25 @@
+{
+  "entries": [
+    {
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:quranmoallim.online:site:quran-moallim",
+      "displayName": "Quran Moallim",
+      "type": "text/html",
+      "url": "https://quranmoallim.online/",
+      "description": "Online Quran education with live one-to-one classes for children and adults, taught by qualified male and female teachers.",
+      "tags": [
+        "online Quran classes",
+        "Noorani Qaida",
+        "Quran reading",
+        "Tajweed",
+        "Hifz",
+        "Islamic studies"
+      ],
+      "representativeQueries": [
+        "Find live online Quran classes for children or adults.",
+        "Compare online courses for Noorani Qaida, Quran reading, Tajweed, and Hifz.",
+        "Learn how to start one-to-one Quran lessons with qualified teachers."
+      ]
+    }
+  ]
+}

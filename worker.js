@@ -484,6 +484,7 @@ function shell(opts) {
     opts.keywords ? '<meta name="keywords" content="' + esc(opts.keywords) + '">' : "",
     '<link rel="canonical" href="' + esc(opts.canonical) + '">',
     '<meta name="robots" content="' + esc(opts.robots || "index, follow") + '">',
+    '<link rel="ard" href="' + esc(opts.site.origin) + '/.well-known/ard.json" type="application/json">',
     '<meta property="og:type" content="website">',
     '<meta property="og:site_name" content="' + esc(opts.site.brand) + '">',
     '<meta property="og:title" content="' + esc(opts.title) + '">',

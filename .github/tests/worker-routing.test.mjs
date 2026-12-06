@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import worker from "../../worker.js";
 
@@ -85,6 +86,37 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
 
       assert.equal(response.status, 404);
       assert.equal(assetRequests.length, assetRequestCount);
+    });
+
+    await t.test("passes the ARD manifest path through to static assets", async () => {
+      globalThis.fetch = async () => {
+        throw new Error("The ARD manifest must be served as a static asset");
+      };
+
+      const response = await worker.fetch(
+        new Request("https://site.test/.well-known/ard.json"),
+        env,
+        {},
+      );
+
+      assert.equal(response.status, 200);
+      assert.equal(assetRequests.at(-1).pathname, "/.well-known/ard.json");
+    });
+
+    await t.test("publishes a valid ARD manifest with representative queries", async () => {
+      const manifestText = await readFile(
+        new URL("../../.well-known/ard.json", import.meta.url),
+        "utf8",
+      );
+      const manifest = JSON.parse(manifestText);
+      const entry = manifest.entries[0];
+
+      assert.equal(manifest.entries.length, 1);
+      assert.equal(entry.displayName, "Quran Moallim");
+      assert.equal(entry.type, "text/html");
+      assert.equal(entry.url, "https://quranmoallim.online/");
+      assert.match(entry.identifier, /^urn:air:quranmoallim\.online:/);
+      assert.ok(entry.representativeQueries.length >= 2 && entry.representativeQueries.length <= 5);
     });
 
     await t.test("returns 404 when a landing-page slug is missing", async () => {
@@ -273,6 +305,7 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
       assert.match(html, /href="https:\/\/facebook\.example\.test\/quranmoallim"/);
       assert.doesNotMatch(html, /javascript:alert\(1\)/);
       assert.match(html, /href="\/register">Register<\/a>/);
+      assert.match(html, /rel="ard" href="https:\/\/site\.test\/\.well-known\/ard\.json"/);
 
       const coursesResponse = await worker.fetch(new Request("https://site.test/courses"), env, {});
       const coursesHtml = await coursesResponse.text();
