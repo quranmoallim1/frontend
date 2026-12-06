@@ -990,6 +990,16 @@ function textResponse(text, status, contentType, request, maxAge) {
   return new Response(isHead ? null : text, { status: status || 200, headers: headers });
 }
 
+function withRobotsHeader(response, directives) {
+  const headers = new Headers(response.headers);
+  headers.set("x-robots-tag", directives);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: headers,
+  });
+}
+
 function redirectResponse(location, request) {
   const isHead = request && request.method === "HEAD";
   const headers = responseHeaders({
@@ -1241,7 +1251,12 @@ export default {
       }
     }
 
-    return env.ASSETS.fetch(request);
+    const assetResponse = await env.ASSETS.fetch(request);
+    const path = normalizedPath(url.pathname);
+    if (isRead && path !== "/" && SPA_ROUTES.has(path)) {
+      return withRobotsHeader(assetResponse, "noindex, follow");
+    }
+    return assetResponse;
   },
 
   async scheduled(_event, env, ctx) {
@@ -1251,20 +1266,6 @@ export default {
 
 async function handleSitemapText(request, env, ctx) {
   const url = new URL(request.url);
-  let data, site;
-  try {
-    data = await loadData(env);
-    site = siteContext(env, url, data.content);
-  } catch (error) {
-    site = siteContext(env, url, null);
-    data = { courses: [], packages: [], content: null };
-  }
-  try {
-    data.landingPages = await fetchLandingPages(env);
-  } catch (error) {
-    data.landingPages = [];
-  }
-  const xml = renderSitemap(data, site);
   const cache = typeof caches !== "undefined" ? caches.default : null;
   const key = new Request(url.origin + "/sitemap.xml?__ssr=1", { method: "GET" });
   if (cache) {
@@ -1273,6 +1274,23 @@ async function handleSitemapText(request, env, ctx) {
       if (hit) return hit;
     } catch (error) { /* ignore */ }
   }
+
+  let data, site;
+  try {
+    data = await loadData(env);
+    site = siteContext(env, url, data.content);
+    data.landingPages = await fetchLandingPages(env);
+  } catch (error) {
+    console.error("sitemap generation failed:", error);
+    return textResponse(
+      "Sitemap temporarily unavailable.",
+      503,
+      "text/plain; charset=utf-8",
+      request,
+      0,
+    );
+  }
+  const xml = renderSitemap(data, site);
   const response = textResponse(xml, 200, "application/xml; charset=utf-8", request, 600);
   if (cache && ctx && typeof ctx.waitUntil === "function") {
     try { ctx.waitUntil(cache.put(key, response.clone())); } catch (error) { /* ignore */ }

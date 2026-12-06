@@ -63,6 +63,7 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
 
       assert.equal(response.status, 200);
       assert.equal(assetRequests.at(-1).pathname, "/admin");
+      assert.equal(response.headers.get("x-robots-tag"), "noindex, follow");
     });
 
     await t.test("rewrites valid classroom URLs to the app shell", async () => {
@@ -102,6 +103,21 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
 
       assert.equal(response.status, 404);
       assert.match(await response.text(), /We could not find that page/);
+    });
+
+    await t.test("does not return an incomplete sitemap when the content API is unavailable", async () => {
+      globalThis.fetch = async () => {
+        throw new Error("Backend unavailable");
+      };
+
+      const response = await worker.fetch(
+        new Request("https://site.test/sitemap.xml"),
+        env,
+        {},
+      );
+
+      assert.equal(response.status, 503);
+      assert.equal(await response.text(), "Sitemap temporarily unavailable.");
     });
 
     await t.test("renders page CSS only with landing-page markup and keeps style tags safe", async () => {
