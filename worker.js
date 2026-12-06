@@ -19,7 +19,7 @@
  */
 
 const DEFAULT_API = "https://backend-design-point2.vercel.app";
-const BRAND_FALLBACK = "Quran Moallim";
+const BRAND_FALLBACK = "Noor-E-Quran";
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /* ---------------------------------------------------------------- helpers */
@@ -33,6 +33,11 @@ function esc(value) {
 function safeUrl(value) {
   const url = String(value || "").trim();
   return /^https:\/\//i.test(url) ? url : "";
+}
+
+function safeImageUrl(value) {
+  const url = String(value || "").trim();
+  return /^data:image\//i.test(url) ? url : safeUrl(url);
 }
 
 function truncate(value, max) {
@@ -80,10 +85,11 @@ function apiBase(env) {
   return String(env.BACKEND_API_URL || DEFAULT_API).replace(/\/+$/, "");
 }
 
-async function fetchJson(api, path) {
+async function fetchJson(api, path, cacheTtl) {
+  const ttl = cacheTtl == null ? 300 : cacheTtl;
   const response = await fetch(api + path, {
     headers: { accept: "application/json" },
-    cf: { cacheTtl: 300, cacheEverything: true },
+    cf: { cacheTtl: ttl, cacheEverything: ttl > 0 },
   });
   if (!response.ok) throw new Error(path + " responded " + response.status);
   return response.json();
@@ -91,7 +97,7 @@ async function fetchJson(api, path) {
 
 async function loadData(env) {
   const api = apiBase(env);
-  const contentPromise = fetchJson(api, "/api/content/").catch(function () { return null; });
+  const contentPromise = fetchJson(api, "/api/content/", 0).catch(function () { return null; });
   const packagesPromise = fetchJson(api, "/api/packages/").catch(function () { return []; });
   const courses = asList(await fetchJson(api, "/api/courses/"));
   return {
@@ -103,7 +109,7 @@ async function loadData(env) {
 
 async function loadSiteContent(env) {
   try {
-    return await fetchJson(apiBase(env), "/api/content/");
+    return await fetchJson(apiBase(env), "/api/content/", 0);
   } catch (error) {
     return null;
   }
@@ -248,9 +254,10 @@ function siteContext(env, url, content) {
   const site = settings.site || {};
   return {
     origin: String(env.SITE_ORIGIN || url.origin).replace(/\/+$/, ""),
+    apiBase: apiBase(env),
     brand: site.brand || BRAND_FALLBACK,
-    logoDarkUrl: safeUrl(site.logoDarkUrl || site.logoUrl),
-    logoLightUrl: safeUrl(site.logoLightWithTextUrl || site.logoUrl),
+    logoDarkUrl: safeImageUrl(site.logoDarkUrl || site.logoUrl),
+    logoLightUrl: safeImageUrl(site.logoLightWithTextUrl || site.logoUrl),
     email: contact.email || "",
     phone: contact.display || "",
     whatsapp: String(contact.whatsapp || "").replace(/[^\d]/g, ""),
@@ -312,6 +319,14 @@ img{max-width:100%;display:block}
 .top-contact:hover{color:#fff;text-decoration:underline}
 .lang-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#e8edf2;padding:6px 10px;border-radius:8px;font-weight:600;font-size:12px;white-space:nowrap}
 .lang-globe{width:15px;height:15px;display:block;flex:0 0 auto}
+.lang-wrap{position:relative}
+.lang-menu{position:absolute;top:calc(100% + 6px);right:0;z-index:120;min-width:150px;padding:5px;background:#fff;border:1px solid #dcebe2;border-radius:10px;box-shadow:0 12px 30px rgba(10,46,35,.18)}
+.lang-menu[hidden],.public-member-actions[hidden]{display:none}
+.lang-menu button{display:flex;width:100%;justify-content:space-between;align-items:center;padding:9px 10px;border:0;border-radius:7px;background:#fff;color:#123126;font:inherit;text-align:left;cursor:pointer}
+.lang-menu button:hover{background:#eef7f1}
+.public-member-actions{display:flex;align-items:center;gap:8px}
+.public-logout{cursor:pointer}
+.public-logout-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .topbar-in{max-width:1460px;margin:0 auto;padding:5px 22px;min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:20px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#073d2d;letter-spacing:.2px;text-decoration:none;min-width:0}
 .brand-mark{width:64px;height:64px;display:grid;place-items:center;background:linear-gradient(145deg,#edf4ee,#dcebe2);color:#07583b;box-shadow:inset 0 0 0 1px rgba(7,88,59,.08);font-size:32px;flex:0 0 auto}
@@ -514,13 +529,14 @@ function shell(opts) {
     '<div class="langbar"><div class="langbar-in"><div class="top-contact-group">',
     opts.site.email ? '<a class="top-contact" href="mailto:' + esc(opts.site.email) + '"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>' + esc(opts.site.email) + "</a>" : "",
     opts.site.phone ? '<a class="top-contact" href="tel:' + esc(phoneHref) + '"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>' + esc(opts.site.phone) + "</a>" : "",
-    '</div><span class="lang-btn" aria-label="Site language: English"><svg class="lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>EN</span></div></div>',
+    '</div><div class="lang-wrap"><button class="lang-btn" id="publicLangBtn" type="button" aria-label="Site language" aria-haspopup="true" aria-expanded="false"><svg class="lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span id="publicLangLabel">EN</span></button><div class="lang-menu" id="publicLangMenu" role="menu" hidden><button type="button" data-public-lang="en" role="menuitem"><span>English</span><span>EN</span></button><button type="button" data-public-lang="ur" role="menuitem"><span>اردو</span><span>UR</span></button></div></div></div></div>',
     '<div class="topbar-in"><a class="brand" href="/" aria-label="' + esc(opts.site.brand) + ' homepage">',
     headerMark + '<span class="brand-copy"><strong>' + esc(opts.site.brand) + "</strong><small>" + esc(opts.site.tagline) + "</small></span></a>",
     '<nav class="public-nav" aria-label="Site"><a href="/">Home</a><a href="/courses">Courses</a><a href="/blog">Blog</a></nav>',
-    '<div class="top-actions"><nav class="top-auth" aria-label="Account">',
-    '<a class="top-auth-btn" href="/account">Login</a><a class="top-auth-btn" href="/register">Register</a>',
-    "</nav></div></div></div></header>",
+    '<div class="top-actions"><nav class="top-auth" id="publicGuestActions" aria-label="Account">',
+    '<a class="top-auth-btn" href="/account">Login</a><a class="top-auth-btn" href="/register">Register</a></nav>',
+    '<div class="public-member-actions" id="publicMemberActions" hidden><a class="top-auth-btn" href="/dashboard">My Dashboard</a><button class="top-auth-btn public-logout" id="publicLogoutBtn" type="button">Logout</button><span class="public-logout-status" id="publicLogoutStatus" role="status" aria-live="polite"></span></div>',
+    "</div></div></div></header>",
   ].join("");
 
   const footer = [
@@ -532,7 +548,29 @@ function shell(opts) {
     "</div><div class=\"home-footer-bottom\"><span>© " + new Date().getFullYear() + " " + esc(opts.site.brand) + ". All rights reserved.</span><span><a href=\"/legal\">Privacy Policy</a>　|　<a href=\"/legal\">Terms &amp; Conditions</a></span></div></footer>",
   ].join("");
 
-  return head + "<body>" + nav + "<main>" + opts.body + "</main>" + footer + "</body></html>";
+  const chromeScript = [
+    "<script>",
+    "(function(){",
+    "var guest=document.getElementById('publicGuestActions');",
+    "var member=document.getElementById('publicMemberActions');",
+    "var apiBase=document.body.getAttribute('data-api-base')||'';",
+    "var langButton=document.getElementById('publicLangBtn');",
+    "var langMenu=document.getElementById('publicLangMenu');",
+    "var langLabel=document.getElementById('publicLangLabel');",
+    "var lang='en';try{lang=localStorage.getItem('nq_lang')||'en';}catch(e){}",
+    "if(langLabel)langLabel.textContent=lang==='ur'?'UR':'EN';",
+    "if(langButton&&langMenu){langButton.addEventListener('click',function(){var open=langMenu.hidden;langMenu.hidden=!open;langButton.setAttribute('aria-expanded',String(open));});",
+    "langMenu.querySelectorAll('[data-public-lang]').forEach(function(button){button.addEventListener('click',function(){var selected=button.getAttribute('data-public-lang')==='ur'?'ur':'en';try{localStorage.setItem('nq_lang',selected);}catch(e){}langLabel.textContent=selected==='ur'?'UR':'EN';langMenu.hidden=true;langButton.setAttribute('aria-expanded','false');});});}",
+    "var token='';try{token=localStorage.getItem('nq_token')||'';}catch(e){}",
+    "function showMember(isMember){if(guest)guest.hidden=isMember;if(member)member.hidden=!isMember;}",
+    "if(token){fetch(apiBase+'/api/auth/me/',{headers:{Authorization:'Token '+token,Accept:'application/json'}}).then(function(response){if(!response.ok)throw new Error('Session expired');return response.json();}).then(function(data){showMember(!!(data&&data.user&&data.user.role));}).catch(function(){showMember(false);});}",
+    "var logout=document.getElementById('publicLogoutBtn');",
+    "if(logout)logout.addEventListener('click',function(){var status=document.getElementById('publicLogoutStatus');var currentToken='';try{currentToken=localStorage.getItem('nq_token')||'';}catch(e){}if(!currentToken){location.reload();return;}logout.disabled=true;if(status)status.textContent='Logging out…';fetch(apiBase+'/api/auth/logout/',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Token '+currentToken},body:'{}'}).then(function(response){if(!response.ok)throw new Error('Logout failed');try{localStorage.removeItem('nq_token');}catch(e){}location.reload();}).catch(function(){logout.disabled=false;if(status)status.textContent='Could not log out. Please try again.';});});",
+    "})();",
+    "</script>",
+  ].join("");
+
+  return head + '<body data-api-base="' + esc(opts.site.apiBase) + '">' + nav + "<main>" + opts.body + "</main>" + footer + chromeScript + "</body></html>";
 }
 
 /* ---------------------------------------------------------- course page */
@@ -961,10 +999,22 @@ function errorPage(site, message) {
 
 /* ------------------------------------------------------------ cache layer */
 
-async function cachedPage(request, ctx, build, maxAge) {
+function siteCacheVersion(site) {
+  const value = JSON.stringify(site);
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash = Math.imul(hash ^ value.charCodeAt(index), 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+async function cachedPage(request, ctx, build, maxAge, version) {
   const url = new URL(request.url);
   // A private cache key so we never collide with asset responses.
-  const key = new Request(url.origin + url.pathname + "?__ssr=1", { method: "GET" });
+  const key = new Request(
+    url.origin + url.pathname + "?__ssr=2&v=" + encodeURIComponent(version || ""),
+    { method: "GET" },
+  );
   const cache = typeof caches !== "undefined" ? caches.default : null;
   if (cache) {
     try {
@@ -974,6 +1024,7 @@ async function cachedPage(request, ctx, build, maxAge) {
   }
   const html = await build();
   const response = htmlResponse(html, 200, request, maxAge);
+  response.headers.set("cache-control", "no-cache");
   if (cache && ctx && typeof ctx.waitUntil === "function") {
     try { ctx.waitUntil(cache.put(key, response.clone())); } catch (error) { /* ignore */ }
   }
@@ -1017,7 +1068,7 @@ async function handleCoursePage(request, env, ctx, slug) {
   if (!course) {
     return htmlResponse(notFoundPage(site, "We could not find that course. It may have been renamed or removed."), 404, request, 60);
   }
-  return cachedPage(request, ctx, function () { return renderCoursePage(course, data, site); }, 300);
+  return cachedPage(request, ctx, function () { return renderCoursePage(course, data, site); }, 300, siteCacheVersion(site));
 }
 
 async function handleCoursesIndex(request, env, ctx) {
@@ -1030,7 +1081,7 @@ async function handleCoursesIndex(request, env, ctx) {
     site = siteContext(env, url, null);
     return htmlResponse(errorPage(site, "The course directory is temporarily unavailable."), 503, request, 0);
   }
-  return cachedPage(request, ctx, function () { return renderCoursesIndex(data, site); }, 300);
+  return cachedPage(request, ctx, function () { return renderCoursesIndex(data, site); }, 300, siteCacheVersion(site));
 }
 
 async function handleBlogIndex(request, env, ctx) {
@@ -1044,7 +1095,7 @@ async function handleBlogIndex(request, env, ctx) {
     site = siteContext(env, url, null);
     return htmlResponse(errorPage(site, "The blog is temporarily unavailable."), 503, request, 0);
   }
-  return cachedPage(request, ctx, function () { return renderBlogIndex(pages, site); }, 300);
+  return cachedPage(request, ctx, function () { return renderBlogIndex(pages, site); }, 300, siteCacheVersion(site));
 }
 
 async function handleLandingPage(request, env, ctx, slug) {
@@ -1070,7 +1121,7 @@ async function handleLandingPage(request, env, ctx, slug) {
   if (url.pathname !== canonicalPath) {
     return redirectResponse(site.origin + canonicalPath, request);
   }
-  return cachedPage(request, ctx, function () { return renderLandingPage(page, site); }, 300);
+  return cachedPage(request, ctx, function () { return renderLandingPage(page, site); }, 300, siteCacheVersion(site));
 }
 
 async function runLessonLifecycle(env) {

@@ -135,11 +135,52 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
       assert.match(html, /Daily Duas Memorization Course/);
       assert.match(html, /class="site-header public-shell-header"/);
       assert.match(html, /class="home-footer public-site-footer"/);
+      assert.match(html, /id="publicLangBtn"/);
+      assert.match(html, /id="publicMemberActions"/);
+      assert.match(html, /id="publicLogoutBtn"/);
+      const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+      assert.ok(inlineScripts.length > 0);
+      assert.doesNotThrow(() => new Function(inlineScripts.at(-1)[1]));
       assert.match(html, /mailto:hello@example\.test/);
       assert.match(html, /src="https:\/\/cdn\.example\.test\/logo-dark\.png"/);
       assert.match(html, /href="https:\/\/facebook\.example\.test\/quranmoallim"/);
       assert.doesNotMatch(html, /javascript:alert\(1\)/);
       assert.match(html, /href="\/register">Register<\/a>/);
+    });
+
+    await t.test("uses homepage branding defaults and accepts image data URLs", async () => {
+      globalThis.fetch = async (input) => {
+        const pathname = new URL(String(input)).pathname;
+        if (pathname === "/api/content/") {
+          return Response.json({
+            settings: {
+              site: {
+                brand: "",
+                tagline: "",
+                logoDarkUrl: "data:image/png;base64,AAAA",
+                logoLightWithTextUrl: "data:image/png;base64,BBBB",
+              },
+            },
+          });
+        }
+        if (pathname === "/api/packages/") return Response.json([]);
+        if (pathname === "/api/courses/") {
+          return Response.json([{ slug: "noorani-qaida", name: "Noorani Qaida" }]);
+        }
+        throw new Error("Unexpected backend request: " + pathname);
+      };
+
+      const response = await worker.fetch(
+        new Request("https://site.test/courses/noorani-qaida"),
+        env,
+        {},
+      );
+
+      assert.equal(response.status, 200);
+      const html = await response.text();
+      assert.match(html, /<strong>Noor-E-Quran<\/strong><small>Learn Quran Online<\/small>/);
+      assert.match(html, /src="data:image\/png;base64,AAAA"/);
+      assert.match(html, /src="data:image\/png;base64,BBBB"/);
     });
 
     await t.test("returns 503 when landing-page data cannot be loaded", async () => {

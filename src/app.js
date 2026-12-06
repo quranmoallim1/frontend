@@ -26,7 +26,7 @@ var FALLBACK_SETTINGS={
   fees:{admissionFee:10,admissionWaived:true,familyDiscountPct:20,familyDiscountMinKids:3},
   trial:{days:3,confirmHours:24},
   hero:{title:"Learn Quran Online with",highlight:"Experienced Quran Teachers",sub:"1-on-1 live video classes for kids & adults. Noorani Qaida, Nazra, Hifz, Tajweed and Ijazah — with parent reports, attendance and memorization tracking.",badges:["✓ Live Online Lessons","✓ Flexible Scheduling","✓ Parent Progress Updates","✓ Student Attendance Tracking"]},
-  site:{brand:"Noor-E-Quran",tagline:"Learn Quran Online",newsLabel:"✦ Daily Dua",footerNote:"Jazakum Allahu Khairan",logoUrl:"",logoDarkUrl:"",logoLightWithTextUrl:"",logoDarkWithTextUrl:"",faviconUrl:"",profileImageUrl:"",profileImageVisible:true},
+  site:{brand:"Noor-E-Quran",tagline:"Learn Quran Online",newsLabel:"✦ Daily Dua",logoUrl:"",logoDarkUrl:"",logoLightWithTextUrl:"",logoDarkWithTextUrl:"",faviconUrl:"",profileImageUrl:"",profileImageVisible:true},
   sections:{
     about:{
       eyebrow:"GET TO KNOW US",
@@ -329,7 +329,8 @@ var ADMIN_PANES={
   certificates:["cardCerts"],
   materials:["cardMaterial"],
   feedback:["cardComplaint"],
-  website:["cardSiteContact","cardSiteBrand","cardSiteHero","cardSitePolicy","cardSiteNews","cardSiteSteps","cardSiteFaq","cardSiteSlots","cardSitePages","cardSiteProfile"]
+  website:["cardSiteContact","cardSiteBrand","cardSiteHero","cardSitePolicy","cardSiteNews","cardSiteSteps","cardSiteFaq","cardSiteSlots","cardSiteProfile"],
+  pages:["cardSitePageMenu","cardSitePages","cardLandingPages"]
 };
 var TEACHER_PANES={
   home:[],
@@ -345,6 +346,14 @@ var TEACHER_PANES={
 };
 var currentAdminTab="home";
 var currentTeacherTab="home";
+function moveWebsitePageEditors(){
+  var host=$("pageEditorCards");
+  if(!host) return;
+  ["cardSitePages","cardLandingPages"].forEach(function(id){
+    var card=$(id);
+    if(card&&card.parentNode!==host) host.appendChild(card);
+  });
+}
 function applyScheduleFormRoleUI(){
   var admin=isAdmin();
   // Scheduling happens in Availability; Classes is only a review/action list.
@@ -361,7 +370,8 @@ window.switchAdminTab=function(t){
   var classroomPane=document.getElementById("classroomDashboardPane"); if(classroomPane){ var wasInClassroom=!classroomPane.classList.contains("hidden"); classroomPane.classList.add("hidden"); if(wasInClassroom){ currentView="admin"; try{ history.replaceState(null,"","/admin"); }catch(e){} } }
   if(!ADMIN_PANES[t]) t="home";
   currentAdminTab=t;
-  var labels={home:"Home",teachers:"Teachers",users:"Users",courses:"Courses",packages:"Packages",reviews:"Reviews",students:"Students",finance:"Student Fees",salaries:"Salaries",classes:"Classes",certificates:"Results",materials:"Materials",feedback:"Feedback",website:"Site Settings"};
+  if(t==="pages") moveWebsitePageEditors();
+  var labels={home:"Home",teachers:"Teachers",users:"Users",courses:"Courses",packages:"Packages",reviews:"Reviews",students:"Students",finance:"Student Fees",salaries:"Salaries",classes:"Classes",certificates:"Results",materials:"Materials",feedback:"Feedback",website:"Site Settings",pages:"Pages"};
   var title=$("adminDashTitle"); if(title) title.textContent=labels[t]||"Home";
   Object.keys(ADMIN_PANES).forEach(function(k){ var el=$("atab-"+k); if(el) el.classList.toggle("hidden",k!==t); });
   document.querySelectorAll("[data-adtab]").forEach(function(b){
@@ -380,6 +390,7 @@ window.switchAdminTab=function(t){
   if(t==="reviews"&&isAdmin()){ loadCatalog().then(function(){ renderMgr(); }); }
   if(t==="finance"&&isAdmin()){ loadFees(); }
   if(t==="website"&&isAdmin()){ renderSiteSettingsLinks(); loadCatalog().then(function(){ renderMgr(); fillSettingsForm(); }); }
+  if(t==="pages"&&isAdmin()){ loadCatalog().then(function(){ renderMgr(); renderLandingAdmin(); renderWebsitePagesMenu(); fillSettingsForm(); }); }
   if(t==="students"&&isAdmin()){ loadStudents(); }
   if(t==="classes"&&isAdmin()){ applyScheduleFormRoleUI(); loadSchedule(); loadAvailability(); }
   if(t==="certificates"&&isAdmin()){ loadAdminCerts(); }
@@ -979,15 +990,13 @@ function renderSite(){
   var bn=$("brandName"); if(bn&&(st0.brand||"").trim()) bn.textContent=st0.brand;
   var bt=$("brandTagline"); if(bt) bt.textContent=st0.tagline||"";
   var nl=$("newsLabel"); if(nl&&(st0.newsLabel||"").trim()) nl.textContent=st0.newsLabel;
-  var fb=$("footBrand"), hfb=$("homeFootBrand");
+  var hfb=$("homeFootBrand");
   if((st0.brand||"").trim()){
-    if(fb) fb.textContent=st0.brand;
     if(hfb) hfb.textContent=st0.brand;
     document.querySelectorAll(".pf-brand-name").forEach(function(el){ el.textContent=st0.brand; });
   }
-  var ft=$("footTag"), hft=$("homeFootTag");
-  if(ft) ft.textContent=st0.tagline||"";
-  if(hft) hft.textContent=st0.tagline||"Learn · Practice · Excel";
+  var hft=$("homeFootTag");
+  if(hft) hft.textContent=st0.tagline||"Learn Quran Online";
   document.querySelectorAll(".pf-brand-tag").forEach(function(el){ el.textContent=st0.tagline||"Learn · Practice · Excel"; });
   var social=$("homeSocialIcons"), contact=SETTINGS.contact||{};
   if(social){
@@ -1015,7 +1024,6 @@ function renderSite(){
       a.removeAttribute("onclick");
     });
   }
-  var fn2=$("footNote"); if(fn2) fn2.textContent=st0.footerNote||"";
   try{ if((st0.brand||"").trim()) document.title=st0.brand+((st0.tagline||"").trim()?" — "+st0.tagline:""); }catch(e){}
   var email=String(contact.email||"").trim();
   var emailLink=$("topContactEmail"), emailText=$("topContactEmailText");
@@ -1106,20 +1114,6 @@ function renderSite(){
   var c=SETTINGS.contact||{};
   var digits=String(c.whatsapp||"").replace(/\D/g,"");
   if(digits==="923000000000"||digits==="923001234567") digits="";
-  var wl=$("footWaLink");
-  if(wl){
-    wl.style.display=digits?"":"none";
-    wl.href=digits?"https://wa.me/"+digits:"javascript:void(0)";
-  }
-  var wt=$("footWaTxt");
-  if(wt){
-    wt.textContent=[
-      digits?"WhatsApp: "+(c.display||c.whatsapp||""):"",
-      c.email?"Email: "+c.email:"",
-      c.address?"Address: "+c.address:""
-    ].filter(Boolean).join(" • ");
-    wt.style.display=wt.textContent?"":"none";
-  }
   var logoDark=safeImageUrl(st0.logoDarkUrl||st0.logoUrl);
   var logoLight=safeImageUrl(st0.logoLightWithTextUrl||st0.logoUrl);
   setMarkLogo(document.querySelector(".brand-mark"),logoDark);
@@ -1132,10 +1126,6 @@ function renderSite(){
     el.style.display=digits?"":"none";
     el.href=digits?"https://wa.me/"+digits:"javascript:void(0)";
     if(!digits) el.onclick=function(e){e.preventDefault();};
-  });
-  [["socFb",c.facebook],["socYt",c.youtube],["socIg",c.instagram]].forEach(function(pair){
-    var el=$(pair[0]); if(!el) return;
-    if(pair[1]){ el.href=pair[1]; el.removeAttribute("onclick"); el.target="_blank"; el.rel="noopener"; }
   });
   [[".pf-fb",c.facebook],[".pf-yt",c.youtube],[".pf-ig",c.instagram],[".pf-tt",c.tiktok],[".pf-li",c.linkedin]].forEach(function(pair){
     document.querySelectorAll(pair[0]).forEach(function(el){
@@ -3099,7 +3089,6 @@ var SITE_SETTING_EDITORS={
       {key:"logoLightWithTextUrl",label:"Light logo (for dark backgrounds)",type:"logo"},
       {key:"faviconUrl",label:"Favicon",type:"logo"},
       {key:"newsLabel",label:"News ticker label",type:"text",max:40},
-      {key:"footerNote",label:"Footer closing line",type:"text",max:120}
     ]
   },
   about:{
@@ -3319,7 +3308,7 @@ window.fillSettingsForm=function(){
   var c=SETTINGS.contact||{}, f=SETTINGS.fees||{}, t=SETTINGS.trial||{}, h=SETTINGS.hero||{}, k=SETTINGS.kpis||{}, st=SETTINGS.site||{};
   function set(id,v){ var el=$(id); if(el) el.value=v; }
   set("wsWa",c.whatsapp||""); set("wsWaDisplay",c.display||""); set("wsFb",c.facebook||""); set("wsYt",c.youtube||""); set("wsIg",c.instagram||""); set("wsTt",c.tiktok||""); set("wsEmail",c.email||""); set("wsAddress",c.address||"");
-  set("wsBrand",st.brand||""); set("wsTagline",st.tagline||""); set("wsNewsLabel",st.newsLabel||""); set("wsFooterNote",st.footerNote|| "");
+  set("wsBrand",st.brand||""); set("wsTagline",st.tagline||""); set("wsNewsLabel",st.newsLabel||"");
   set("wsLogoUrl",st.logoUrl||""); set("wsLogoDarkUrl",st.logoDarkUrl||""); set("wsLogoLightWithTextUrl",st.logoLightWithTextUrl||""); set("wsLogoDarkWithTextUrl",st.logoDarkWithTextUrl||""); set("wsFaviconUrl",st.faviconUrl||""); set("wsProfileImageUrl",st.profileImageUrl||""); set("wsProfileImageVisible",st.profileImageVisible||"true");
   set("wsHeroTitle",h.title||""); set("wsHeroHl",h.highlight||""); set("wsHeroSub",h.sub||"");
   var bg=$("wsBadges"); if(bg) bg.value=(h.badges||[]).join("\n");
@@ -3375,7 +3364,7 @@ window.saveSettingsUI=async function(){
   var m=$("wsMsg")||$("wsMsgBrand"), m2=$("wsMsgBrand");
   if(m) m.textContent="Saving..."; if(m2&&m2!==m) m2.textContent="Saving...";
   var badges=$("wsBadges").value.split("\n").map(function(s){return s.trim();}).filter(function(s){return s;});
-  var site={brand:$("wsBrand").value.trim(),tagline:$("wsTagline").value.trim(),newsLabel:$("wsNewsLabel").value.trim(),footerNote:$("wsFooterNote").value.trim(),logoUrl:$("wsLogoUrl").value.trim(),logoDarkUrl:$("wsLogoDarkUrl").value.trim(),logoLightWithTextUrl:$("wsLogoLightWithTextUrl").value.trim(),logoDarkWithTextUrl:$("wsLogoDarkWithTextUrl").value.trim(),faviconUrl:$("wsFaviconUrl").value.trim(),profileImageUrl:$("wsProfileImageUrl").value.trim(),profileImageVisible:$("wsProfileImageVisible").value.trim()};
+  var site={brand:$("wsBrand").value.trim(),tagline:$("wsTagline").value.trim(),newsLabel:$("wsNewsLabel").value.trim(),logoUrl:$("wsLogoUrl").value.trim(),logoDarkUrl:$("wsLogoDarkUrl").value.trim(),logoLightWithTextUrl:$("wsLogoLightWithTextUrl").value.trim(),logoDarkWithTextUrl:$("wsLogoDarkWithTextUrl").value.trim(),faviconUrl:$("wsFaviconUrl").value.trim(),profileImageUrl:$("wsProfileImageUrl").value.trim(),profileImageVisible:$("wsProfileImageVisible").value.trim()};
   if(!site.brand){ if(m) m.textContent="Site name required."; if(m2&&m2!==m) m2.textContent="Site name required."; return; }
   var payload=authPayload({
     contact:{whatsapp:$("wsWa").value.trim(),display:$("wsWaDisplay").value.trim(),facebook:$("wsFb").value.trim(),youtube:$("wsYt").value.trim(),instagram:$("wsIg").value.trim(),tiktok:$("wsTt").value.trim(),email:$("wsEmail").value.trim(),address:$("wsAddress").value.trim()},
@@ -3391,12 +3380,60 @@ window.saveSettingsUI=async function(){
 window.savePageUI=async function(){
   var m=$("pgMsg"); m.textContent="Saving...";
   var id=($("pgSelect")&&$("pgSelect").value)||"terms";
-  try{ var r=await rpc("savePage",authPayload({id:id,title:$("pgTitle").value.trim(),body:$("pgBody").value})); m.textContent="✓ Saved — Legal page is live."; await loadCatalog(); fillPageForm(); toast("Legal page saved."); }
+  try{
+    await rpc("savePage",authPayload({id:id,title:$("pgTitle").value.trim(),body:$("pgBody").value}));
+    await loadCatalog();
+    renderWebsitePagesMenu();
+    fillPageForm();
+    m.textContent="✓ Saved — Legal page is live.";
+    toast("Legal page saved.");
+  }
   catch(e){ m.textContent="Error: "+e.message; }
 };
 
 /* ---------- SEO landing pages ---------- */
 function landingPageKey(p){ return String((p&&(p.id||p.slug))||""); }
+function renderWebsitePagesMenu(){
+  function renderGroup(id,items,type){
+    var host=$(id); if(!host) return;
+    host.innerHTML=items.map(function(page){
+      var key=type==="landing"?landingPageKey(page):String(page.id||page.slug||"");
+      var title=String(page.title||key);
+      var status=type==="landing"?(page.active===false?"Draft":"Published"):"";
+      return "<button type='button' class='site-page-item' data-page-kind='"+type+"' data-page-id='"+esc(key)+"'><span><b>"+esc(title)+"</b><small>"+esc(type==="landing"?"/"+key:"Legal page")+"</small></span>"+(status?"<span class='site-page-status'>"+status+"</span>":"")+"</button>";
+    }).join("")||"<p class='muted'>No pages yet.</p>";
+    host.querySelectorAll("[data-page-kind]").forEach(function(button){
+      button.addEventListener("click",function(){
+        openWebsitePageEditor(button.getAttribute("data-page-kind"),button.getAttribute("data-page-id"));
+      });
+    });
+  }
+  renderGroup("mgrLegalPages",PAGES,"legal");
+  renderGroup("mgrLandingPages",LANDING_PAGES,"landing");
+}
+window.openWebsitePageEditor=function(kind,id){
+  var menu=$("cardSitePageMenu"), legal=$("cardSitePages"), landing=$("cardLandingPages");
+  if(menu) menu.classList.add("hidden");
+  if(kind==="legal"){
+    if(landing) landing.classList.add("hidden");
+    if(legal) legal.classList.remove("hidden");
+    var pageSelect=$("pgSelect"); if(pageSelect) pageSelect.value=id||"terms";
+    fillPageForm();
+    return;
+  }
+  if(legal) legal.classList.add("hidden");
+  if(landing) landing.classList.remove("hidden");
+  var select=$("lpSelect");
+  if(select) select.value=id||"";
+  fillLandingForm();
+};
+window.showWebsitePagesMenu=function(){
+  var menu=$("cardSitePageMenu"), legal=$("cardSitePages"), landing=$("cardLandingPages");
+  if(menu) menu.classList.remove("hidden");
+  if(legal) legal.classList.add("hidden");
+  if(landing) landing.classList.add("hidden");
+  renderWebsitePagesMenu();
+};
 /* Rich-text editor for landing-page bodies. The hidden textarea (#lpBody) is
    the value the rest of the admin already reads, so the editor only mirrors
    its HTML in and out. */
@@ -3467,20 +3504,25 @@ function initRteEditors(){
   });
 }
 
-function renderLandingAdmin(){
+function renderLandingAdmin(selectedId){
   var sel=$("lpSelect"); if(!sel) return;
-  var current=sel.value;
-  sel.innerHTML=LANDING_PAGES.map(function(p){
+  var current=selectedId===undefined?sel.value:selectedId;
+  sel.innerHTML="<option value=''></option>"+LANDING_PAGES.map(function(p){
     return "<option value='"+esc(landingPageKey(p))+"'>"+esc(p.title||landingPageKey(p))+"</option>";
-  }).join("")||"<option value=''>No pages</option>";
+  }).join("");
   if(current && LANDING_PAGES.some(function(p){return landingPageKey(p)===current;})) sel.value=current;
+  else if(current==="") sel.value="";
+  else if(LANDING_PAGES.length) sel.value=landingPageKey(LANDING_PAGES[0]);
   fillLandingForm();
+  renderWebsitePagesMenu();
 }
 window.fillLandingForm=function(){
   var sel=$("lpSelect"); if(!sel) return;
   var id=sel.value;
   var p=LANDING_PAGES.find(function(x){return landingPageKey(x)===id;});
   if($("lpTitle")) $("lpTitle").value=p?(p.title||""):"";
+  if($("lpSlug")) $("lpSlug").value=p?landingPageKey(p):"";
+  var editorTitle=$("lpEditorTitle"); if(editorTitle) editorTitle.textContent=p?"Edit Landing Page":"Add Landing Page";
   if($("lpTagline")) $("lpTagline").value=p?(p.tagline||""):"";
   var imageInput=$("lpImageFile"), imagePreview=$("lpImagePreview"), imagePreviewWrap=$("lpImagePreviewWrap");
   var imageUrl=p?(p.imageUrl||""):"";
@@ -3498,7 +3540,7 @@ window.fillLandingForm=function(){
   if($("lpMetaDesc")) $("lpMetaDesc").value=p?(p.metaDescription||""):"";
   if($("lpKeywords")) $("lpKeywords").value=p?(p.keywords||""):"";
   if($("lpActive")) $("lpActive").checked=p?p.active!==false:true;
-  var view=$("lpViewLink"); if(view) view.href=p?("/"+encodeURIComponent(landingPageKey(p))+"/"):"#";
+  var view=$("lpViewLink"); if(view){ view.href=p?("/"+encodeURIComponent(landingPageKey(p))+"/"):"#"; view.classList.toggle("hidden",!p); }
   var m=$("lpMsg");
   if(m) m.textContent=p?(!rteIsBlank(p.body)?"Live and indexable.":"Empty - page is live but noindex until you add body text."):"";
 };
@@ -3528,16 +3570,19 @@ window.clearLandingImage=function(){
   var msg=$("lpImageMsg"); if(msg) msg.textContent="Featured image removed. Save the page to apply this change.";
 };
 window.saveLandingUI=async function(){
-  var sel=$("lpSelect"); if(!sel||!sel.value) return;
+  var sel=$("lpSelect"); if(!sel) return;
   var m=$("lpMsg"), saveBtn=$("lpSaveBtn");
   if(saveBtn&&saveBtn.disabled) return;
+  var title=$("lpTitle").value.trim();
+  if(!title){ if(m) m.textContent="Page title is required."; $("lpTitle").focus(); return; }
   rteSync("lpBody");
   var imageInput=$("lpImageFile");
   var imageData=(imageInput&&imageInput.dataset.imageData)||"";
   var uploadPending=!!imageData;
   var payload=authPayload({
     id:sel.value,
-    title:$("lpTitle").value.trim(),
+    slug:$("lpSlug").value.trim(),
+    title:title,
     tagline:$("lpTagline").value.trim(),
     body:$("lpBody").value,
     imageUrl:(imageInput&&imageInput.dataset.imageUrl)||"",
@@ -3565,10 +3610,11 @@ window.saveLandingUI=async function(){
       }
     }
     if(m) m.textContent="Saving...";
-    await rpc("saveLandingPage",payload);
+    var saved=await rpc("saveLandingPage",payload);
+    var savedId=saved&&saved.landingPage&&(saved.landingPage.id||saved.landingPage.slug)||payload.slug;
     var lp=await rpc("listLandingPages",{});
     if(lp&&lp.landingPages instanceof Array) LANDING_PAGES=lp.landingPages;
-    renderLandingAdmin();
+    renderLandingAdmin(savedId||undefined);
     var fresh=$("lpMsg"); if(fresh) fresh.textContent="✓ Saved — page content is live.";
     toast("Landing page saved.");
   }catch(e){
@@ -3633,14 +3679,13 @@ window.switchAuthTab=function(t){
 };
 window.showAccount=function(){ showView("account"); };
 function syncHomeHeaderActions(){
-  var home=currentView==="home", loggedIn=!!currentUser;
+  var publicSite=document.body.classList.contains("public-site"), loggedIn=!!currentUser;
   var actions=$("homeHeaderActions"), welcome=$("accountWelcome"), bell=$("notifBellBtn");
   var classroom=$("openClassroomHeaderBtn");
-  if(actions) actions.classList.toggle("hidden",!(home&&loggedIn));
-  if(welcome) welcome.classList.toggle("hidden",!(loggedIn&&!home));
-  /* The public homepage stays clean for both guests and signed-in users. */
-  if(bell) bell.classList.toggle("hidden",!loggedIn||home);
-  if(classroom) classroom.classList.toggle("hidden",!loggedIn||home);
+  if(actions) actions.classList.toggle("hidden",!(publicSite&&loggedIn));
+  if(welcome) welcome.classList.toggle("hidden",!(loggedIn&&!publicSite));
+  if(bell) bell.classList.toggle("hidden",!loggedIn||publicSite);
+  if(classroom) classroom.classList.toggle("hidden",!loggedIn||publicSite);
 }
 function renderAuth(){
   var out=$("authLoggedOut"), inn=$("authLoggedIn"), who=$("authWho"), adm=$("adminUsersWrap");
@@ -4374,8 +4419,7 @@ async function restoreSession(){
   }catch(e){ authToken=""; currentUser=null; try{localStorage.removeItem("nq_token");}catch(x){} }
   renderAuth();
   if(currentUser){
-    var pathname=(location.pathname||"/").replace(/\/+$/,"").toLowerCase()||"/";
-    if(!liveClassRoleFromPath()&&pathname!=="/classroom"&&["/","/home","/account","/dashboard","/register","/legal","/parent","/student","/teacher","/admin","/classroom"].indexOf(pathname)>=0) goPortal();
+    try{ window.dispatchEvent(new CustomEvent("nq:user-ready",{detail:currentUser})); }catch(e){}
   }
 }
 
@@ -4463,7 +4507,7 @@ function applyLang(){
   var walker=document.createTreeWalker(document.querySelector(".wrap")||document.body,NodeFilter.SHOW_TEXT);
   var nodes=[];
   while(walker.nextNode()) nodes.push(walker.currentNode);
-  ["topbar","trialWidget","site-footer","home-footer"].forEach(function(cls){
+  ["topbar","trialWidget","home-footer"].forEach(function(cls){
     var root=document.querySelector("."+cls)||document.getElementById(cls);
     if(!root) return;
     var w2=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
@@ -6724,7 +6768,7 @@ function boot(){
   try{ loadCatalog(); }catch(e){}
   /* Session restoration is awaited before the initial hash route is applied. */
   try{ setLang(LANG); }catch(e){}
-  try{ var yr=new Date().getFullYear(); var fy=$("footYear"); if(fy) fy.textContent=yr; var hfy=$("homeFootYear"); if(hfy) hfy.textContent=yr; document.querySelectorAll(".portal-year").forEach(function(el){ el.textContent=yr; }); }catch(e){}
+  try{ var yr=new Date().getFullYear(); var hfy=$("homeFootYear"); if(hfy) hfy.textContent=yr; document.querySelectorAll(".portal-year").forEach(function(el){ el.textContent=yr; }); }catch(e){}
   try{ startNotifPoll(); }catch(e){}
   document.querySelectorAll("#mainNav button").forEach(function(b){
     b.onclick=function(){ showView(b.getAttribute("data-view")); };

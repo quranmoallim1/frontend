@@ -634,6 +634,7 @@
           <button data-adtab="reviews" onclick="switchAdminTab('reviews')"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span><span class="nav-lbl">Reviews</span></button>
           <button data-adtab="feedback" onclick="switchAdminTab('feedback')"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg></span><span class="nav-lbl">Feedback</span></button>
           <button data-adtab="website" onclick="switchAdminTab('website')"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span><span class="nav-lbl">Site Settings</span></button>
+          <button data-adtab="pages" onclick="switchAdminTab('pages')"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></span><span class="nav-lbl">Pages</span></button>
           <div class="nav-spacer"></div>
           <button class="nav-logout" onclick="doLogout()"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span><span class="nav-lbl">Logout</span></button>
         </nav>
@@ -795,7 +796,7 @@
         <h3 style="margin:0">Site Identity</h3>
         <p class="muted" style="font-size:12px;margin:4px 0 0">Academy name + tagline shown in the top bar, footer and browser tab. News label prefixes the ticker.</p>
         <div class="row2"><div><label class="f">Site name *</label><input id="wsBrand" placeholder="Noor-E-Quran"></div><div><label class="f">Tagline</label><input id="wsTagline" placeholder="Learn Quran Online"></div></div>
-        <div class="row2"><div><label class="f">News ticker label</label><input id="wsNewsLabel" placeholder="✦ Daily Dua"></div><div><label class="f">Footer closing line</label><input id="wsFooterNote" placeholder="Jazakum Allahu Khairan"></div></div>
+        <div><label class="f">News ticker label</label><input id="wsNewsLabel" placeholder="✦ Daily Dua"></div>
         <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button class="btn green small" onclick="saveSettingsUI()">Save website settings</button><span id="wsMsgBrand" class="muted"></span></div>
       </div>
       <div class="card" id="cardSiteHero" style="margin-top:12px">
@@ -863,17 +864,25 @@
           <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button class="btn green small" id="slSaveBtn" onclick="saveSlotForm()">Add Slot</button><button class="btn line small" onclick="cancelSlotEdit()">Cancel edit</button><span id="slMsg" class="muted"></span></div>
         </div>
       </div>
-      <div class="card" id="cardSitePages" style="margin-top:12px">
-        <h3 style="margin:0">Legal Pages</h3>
+      <div class="card hidden" id="cardSitePages" style="margin-top:12px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <h3 style="margin:0;flex:1">Edit Legal Page</h3>
+          <button class="btn line small" type="button" onclick="showWebsitePagesMenu()">Back to Pages</button>
+        </div>
         <p class="muted" style="font-size:12px;margin:4px 0 0">Plain text — blank line = new paragraph. Shown on the Legal page once saved.</p>
         <div class="row2"><div><label class="f">Page</label><select id="pgSelect" onchange="fillPageForm()"><option value="terms">Terms &amp; Conditions</option><option value="privacy">Privacy Policy</option><option value="refund">Fee &amp; Refund Policy</option></select></div><div><label class="f">Title</label><input id="pgTitle"></div></div>
         <div><label class="f">Body</label><textarea id="pgBody" rows="8"></textarea></div>
         <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button class="btn green small" onclick="savePageUI()">Save page</button><span id="pgMsg" class="muted"></span></div>
       </div>
-      <div class="card" id="cardLandingPages" style="margin-top:12px">
-        <h3 style="margin:0">SEO Landing Pages</h3>
+      <div class="card hidden" id="cardLandingPages" style="margin-top:12px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <h3 id="lpEditorTitle" style="margin:0;flex:1">Edit Landing Page</h3>
+          <button class="btn line small" type="button" onclick="showWebsitePagesMenu()">Back to Pages</button>
+        </div>
         <p class="muted" style="font-size:12px;margin:4px 0 0">Pages like /quran-classes-uk/. Use the toolbar to add headings, lists and links. A page stays noindex until it has body text.</p>
-        <div class="row2"><div><label class="f">Page</label><select id="lpSelect" onchange="fillLandingForm()"></select></div><div><label class="f">H1 title</label><input id="lpTitle"></div></div>
+        <select id="lpSelect" class="hidden" onchange="fillLandingForm()"></select>
+        <div><label class="f" for="lpTitle">Page title *</label><input id="lpTitle" maxlength="160" required></div>
+        <div><label class="f" for="lpSlug">URL slug</label><input id="lpSlug" maxlength="80" placeholder="Leave blank to generate from title"></div>
         <label class="f">Tagline (optional)</label><input id="lpTagline" maxlength="200">
         <label class="f" for="lpImageFile">Featured image</label>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -908,8 +917,26 @@
         <div class="row2"><div><label class="f">SEO title</label><input id="lpMetaTitle" maxlength="70" placeholder="Defaults to the page title"></div><div><label class="f">Meta description</label><input id="lpMetaDesc" maxlength="160" placeholder="Shown in Google results"></div></div>
         <label class="f">Keywords (optional)</label><input id="lpKeywords" maxlength="255" placeholder="online quran classes, tajweed, hifz">
         <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="lpActive" style="width:auto"> Published</label>
-        <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><button class="btn green small" id="lpSaveBtn" onclick="saveLandingUI()">Save page</button><a class="btn line small" id="lpViewLink" target="_blank" rel="noopener">View page</a><span id="lpMsg" class="muted"></span></div>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><button class="btn green small" id="lpSaveBtn" onclick="saveLandingUI()">Save page</button><a class="btn line small hidden" id="lpViewLink" target="_blank" rel="noopener">View page</a><span id="lpMsg" class="muted"></span></div>
       </div>
+    </div>
+    <div id="atab-pages" class="dash-pane hidden">
+      <div class="card" id="cardSitePageMenu" style="margin-top:12px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <h3 style="margin:0;flex:1">Pages</h3>
+          <button class="btn green small" type="button" onclick="openWebsitePageEditor('landing','')">+ Add landing page</button>
+        </div>
+        <p class="muted" style="font-size:12px;margin:4px 0 12px">Manage legal pages and published landing pages.</p>
+        <section class="site-page-group" aria-labelledby="legalPagesHeading">
+          <h4 id="legalPagesHeading">Legal Pages</h4>
+          <div id="mgrLegalPages" class="site-page-list"><span class="muted">Loading…</span></div>
+        </section>
+        <section class="site-page-group" aria-labelledby="landingPagesHeading">
+          <h4 id="landingPagesHeading">Landing Pages</h4>
+          <div id="mgrLandingPages" class="site-page-list"><span class="muted">Loading…</span></div>
+        </section>
+      </div>
+      <div id="pageEditorCards"></div>
     </div>
         <footer class="portal-foot" aria-label="Portal footer">
           <div class="pf-left pf-brand" role="link" tabindex="0" title="Go to website homepage" onclick="showView('home')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('home')}">
@@ -1187,7 +1214,7 @@
   </div>
   <div class="home-footer-bottom"><span id="homeFootCopyright">© <span id="homeFootYear">2026</span> Noor-E-Quran. All rights reserved.</span><span><a href="javascript:void(0)" onclick="showView('legal')">Privacy Policy</a>　|　<a href="javascript:void(0)" onclick="showView('legal')">Terms &amp; Conditions</a></span></div>
 </footer>
-<footer class="site-footer">
+<footer class="site-footer" hidden>
   <div class="foot-in">
     <div class="foot-grid">
       <div class="foot-col">

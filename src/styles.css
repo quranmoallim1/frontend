@@ -319,24 +319,6 @@ body.chat-open #trialWidget{display:none!important}
 .pill.paid{background:#dff5e8;color:#0b6b4f}
 .pill.pending{background:#fff3cd;color:#7a5c00}
 .muted{color:var(--muted);font-size:13px}
-.site-footer{background:linear-gradient(135deg,var(--dark),#073b2c);color:#d7e9e0;margin-top:26px;border-top:3px solid var(--gold)}
-.foot-in{max-width:1150px;margin:0 auto;padding:22px 16px 16px}
-.foot-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
-.foot-col{min-width:0}
-.foot-col h4{margin:0 0 8px;color:#fff;font-size:13px;letter-spacing:.4px;text-transform:uppercase}
-.foot-col a{display:block;color:#cfe3d8;text-decoration:none;font-size:13px;padding:3px 0;cursor:pointer}
-.foot-col a:hover{color:var(--gold2);text-decoration:underline}
-.foot-col p{font-size:13px;line-height:1.6;color:#cfe3d8;margin:10px 0 0}
-.foot-hot{font-weight:800;color:var(--gold2)}
-.foot-social{display:flex;gap:10px;margin-top:2px}
-.foot-social a{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff;padding:0}
-.foot-social a:hover{background:var(--gold);border-color:var(--gold);color:var(--dark);text-decoration:none}
-.foot-social svg{width:18px;height:18px}
-.foot-wa{font-size:13px;color:#cfe3d8;margin:10px 0 0}
-.foot-base{margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15);font-size:12px;color:#9dbfb2;text-align:center}
-@media(max-width:860px){.foot-grid{grid-template-columns:1fr 1fr}.foot-col:last-child{grid-column:1/-1}}
-
-body.portal-mode .site-footer{display:none!important}
 details{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
 summary{font-weight:800;cursor:pointer}
 /* ---------- frontpage: carousels, pricing compare, light hover ---------- */
@@ -370,6 +352,14 @@ summary{font-weight:800;cursor:pointer}
 .modal-box h3{color:var(--ink)}
 /* ---------- site settings section links ---------- */
 .site-settings-links{display:grid;gap:8px;margin-top:10px}
+.site-page-group{margin-top:14px}
+.site-page-group h4{margin:0 0 7px;font-size:13px;color:var(--ink)}
+.site-page-list{display:grid;gap:7px}
+.site-page-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);text-align:left;cursor:pointer}
+.site-page-item:hover{border-color:var(--green);background:#f3fbf6}
+.site-page-item b{display:block;font-size:13px}
+.site-page-item small{display:block;margin-top:2px;color:var(--muted);font-size:11px}
+.site-page-status{flex:0 0 auto;color:var(--muted);font-size:11px}
 .site-settings-link{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);text-decoration:none;font-size:13px;font-weight:700;line-height:1.35;transition:border-color .15s ease,background .15s ease}
 .site-settings-link:hover{border-color:var(--green);background:#f3fbf6}
 .site-settings-link small{display:block;color:var(--muted);font-weight:400;font-size:11px;margin-top:3px}
@@ -429,8 +419,6 @@ body.portal-mode{
 }
 body.portal-mode .news-ticker,
 body.portal-mode #trialWidget,
-
-body.portal-mode .site-footer{display:none!important}
 
 /* Keep the public site navigation out of portal headers; portals use the sidebar. */
 body.portal-mode nav.mainnav{display:none!important}
@@ -1248,26 +1236,25 @@ body.portal-mode .chat-drawer-head{
 }
 .pf-support{color:#0b6b4f!important}
 .pf-social{gap:14px;flex-wrap:nowrap}
-.pf-social a,.foot-social a{
+.pf-social a{
   display:inline-flex;align-items:center;justify-content:center;
   line-height:0;color:#334155;opacity:.9;
   transition:color .15s ease,transform .15s ease,opacity .15s ease;
 }
-.pf-social a:hover,.foot-social a:hover{opacity:1;transform:translateY(-1px)}
+.pf-social a:hover{opacity:1;transform:translateY(-1px)}
 .pf-social svg{width:18px;height:18px;display:block}
-.foot-social svg{width:18px;height:18px;display:block}
 .pf-social .pf-fb{color:#1877F2}
 .pf-social .pf-yt{color:#FF0000}
 .pf-social .pf-ig{color:#E4405F}
 .pf-social .pf-tt{color:#111}
 .pf-social .pf-li{color:#0A66C2}
 .pf-social .pf-wa{color:#25D366}
-.pf-social .pf-fb:hover,.foot-social a[aria-label="Facebook"]:hover{color:#1877F2}
-.pf-social .pf-yt:hover,.foot-social a[aria-label="YouTube"]:hover{color:#FF0000}
-.pf-social .pf-ig:hover,.foot-social a[aria-label="Instagram"]:hover{color:#E4405F}
-.pf-social .pf-tt:hover,.foot-social a[aria-label="TikTok"]:hover{color:#111}
-.pf-social .pf-li:hover,.foot-social a[aria-label="LinkedIn"]:hover{color:#0A66C2}
-.pf-social .pf-wa:hover,.foot-social a#footWaLink:hover,.foot-social a[aria-label="WhatsApp"]:hover{color:#25D366}
+.pf-social .pf-fb:hover{color:#1877F2}
+.pf-social .pf-yt:hover{color:#FF0000}
+.pf-social .pf-ig:hover{color:#E4405F}
+.pf-social .pf-tt:hover{color:#111}
+.pf-social .pf-li:hover{color:#0A66C2}
+.pf-social .pf-wa:hover{color:#25D366}
 .pf-base{
   grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;
   gap:8px 20px;flex-wrap:wrap;
@@ -1571,7 +1558,6 @@ body.portal-mode .chat-drawer-head{
 /* Screenshot-matched Noor-E-Quran public homepage */
 body.home-mode{background:#fffdf7;color:#171b17}
 /* Public marketing chrome: home + teacher registration share the unified header/footer */
-body.public-site .site-footer{display:none!important}
 body.public-site .home-footer{display:block!important}
 body:not(.public-site) .home-footer{display:none!important}
 body.public-mode nav.mainnav{display:none!important}
