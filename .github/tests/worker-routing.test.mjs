@@ -137,12 +137,17 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
       assert.match(html, /class="home-footer public-site-footer"/);
       assert.match(html, /<body class="public-site" data-api-base=/);
       assert.match(html, /body\{[^}]*background:#fbfcf9/);
+      assert.match(html, /\.top-auth-btn\{[^}]*border-radius:10px/);
+      assert.match(html, /\.top-auth\[hidden\][^}]*display:none/);
       assert.match(html, /id="publicLangBtn"/);
       assert.match(html, /id="publicMenuToggle"[^>]+aria-controls="publicMenuPanel"/);
       assert.match(html, /id="publicMenuPanel"/);
-      assert.match(html, /href="\/src\/public-shell\.css\?v=public-shell-2026-12-06-v1"/);
+      assert.match(html, /href="\/src\/public-shell\.css\?v=public-shell-2026-12-06-v2"/);
       assert.match(html, /id="publicMemberActions"/);
       assert.match(html, /id="publicLogoutBtn"/);
+      assert.match(html, /id="publicGuestActions" aria-label="Account" hidden/);
+      assert.match(html, /id="publicLogoutBtn"[^>]+aria-label="Log out"[^>]*><svg/);
+      assert.match(html, /showMember\(true\);fetch\(apiBase\+'\/api\/auth\/me\//);
       const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
       assert.ok(inlineScripts.length > 0);
       assert.doesNotThrow(() => new Function(inlineScripts.at(-1)[1]));

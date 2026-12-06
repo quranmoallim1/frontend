@@ -317,11 +317,11 @@ img{max-width:100%;display:block}
 .top-contact-group{display:flex;align-items:center;gap:20px;min-width:0}
 .top-contact{display:inline-flex;align-items:center;gap:6px;color:#e8f3ee;font-size:12px;line-height:1.4;white-space:nowrap;text-decoration:none}
 .top-contact:hover{color:#fff;text-decoration:underline}
-.lang-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#e8edf2;padding:6px 10px;border-radius:8px;font-weight:600;font-size:12px;white-space:nowrap}
+.lang-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#e8edf2;padding:6px 10px;border-radius:10px;font-weight:600;font-size:12px;white-space:nowrap}
 .lang-globe{width:15px;height:15px;display:block;flex:0 0 auto}
 .lang-wrap{position:relative}
 .lang-menu{position:absolute;top:calc(100% + 6px);right:0;z-index:120;min-width:150px;padding:5px;background:#fff;border:1px solid #dcebe2;border-radius:10px;box-shadow:0 12px 30px rgba(10,46,35,.18)}
-.lang-menu[hidden],.public-member-actions[hidden]{display:none}
+.lang-menu[hidden],.top-auth[hidden],.public-member-actions[hidden]{display:none}
 .lang-menu button{display:flex;width:100%;justify-content:space-between;align-items:center;padding:9px 10px;border:0;border-radius:7px;background:#fff;color:#123126;font:inherit;text-align:left;cursor:pointer}
 .lang-menu button:hover{background:#eef7f1}
 .public-member-actions{display:flex;align-items:center;gap:8px}
@@ -335,7 +335,7 @@ img{max-width:100%;display:block}
 .brand-copy strong{display:block;font:700 25px/1.1 Georgia,serif;color:#073d2d}
 .brand-copy small{display:block;color:#68796f;font-size:11px;font-weight:500;letter-spacing:.4px}
 .top-actions,.top-auth{display:flex;align-items:center;gap:8px}
-.top-auth-btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid #07583b;background:#07583b;color:#fff;padding:12px 22px;border-radius:24px;font-weight:800;font-size:12px;line-height:1;text-decoration:none;white-space:nowrap;box-shadow:0 3px 9px rgba(7,88,59,.12)}
+.top-auth-btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid #07583b;background:#07583b;color:#fff;padding:12px 22px;border-radius:10px;font-weight:800;font-size:12px;line-height:1;text-decoration:none;white-space:nowrap;box-shadow:0 3px 9px rgba(7,88,59,.12)}
 .top-auth-btn:hover{background:#0b6b4f}
 .public-nav{display:flex;align-items:center;gap:22px;margin-left:auto}
 .public-nav a{font-size:13px;font-weight:700;color:#33513f;text-decoration:none;white-space:nowrap;padding:6px 0;border-bottom:2px solid transparent}
@@ -480,7 +480,7 @@ function shell(opts) {
     opts.image ? '<meta name="twitter:image" content="' + esc(opts.image) + '">' : "",
     opts.structured ? '<script type="application/ld+json">' + jsonLd(opts.structured) + "</script>" : "",
     "<style>" + PAGE_CSS + "</style>",
-    '<link rel="stylesheet" href="/src/public-shell.css?v=public-shell-2026-12-06-v1">',
+    '<link rel="stylesheet" href="/src/public-shell.css?v=public-shell-2026-12-06-v2">',
     "</head>",
   ].join("");
 
@@ -536,9 +536,9 @@ function shell(opts) {
     '<button class="public-menu-toggle" id="publicMenuToggle" type="button" aria-controls="publicMenuPanel" aria-expanded="false" aria-label="Open navigation menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>',
     '<div class="public-menu-panel" id="publicMenuPanel">',
     '<nav class="public-nav" aria-label="Site"><a href="/">Home</a><a href="/courses">Courses</a><a href="/blog">Blog</a></nav>',
-    '<div class="top-actions"><nav class="top-auth" id="publicGuestActions" aria-label="Account">',
+    '<div class="top-actions"><nav class="top-auth" id="publicGuestActions" aria-label="Account" hidden>',
     '<a class="top-auth-btn" href="/account">Login</a><a class="top-auth-btn" href="/register">Register</a></nav>',
-    '<div class="public-member-actions" id="publicMemberActions" hidden><a class="top-auth-btn" href="/dashboard">My Dashboard</a><button class="top-auth-btn public-logout" id="publicLogoutBtn" type="button">Logout</button><span class="public-logout-status" id="publicLogoutStatus" role="status" aria-live="polite"></span></div>',
+    '<div class="public-member-actions" id="publicMemberActions" hidden><a class="top-auth-btn" href="/dashboard">My Dashboard</a><button class="top-auth-btn public-logout" id="publicLogoutBtn" type="button" aria-label="Log out" title="Log out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></button><span class="public-logout-status" id="publicLogoutStatus" role="status" aria-live="polite"></span></div>',
     "</div></div></div></div></header>",
   ].join("");
 
@@ -573,7 +573,7 @@ function shell(opts) {
     "langMenu.querySelectorAll('[data-public-lang]').forEach(function(button){button.addEventListener('click',function(){var selected=button.getAttribute('data-public-lang')==='ur'?'ur':'en';try{localStorage.setItem('nq_lang',selected);}catch(e){}langLabel.textContent=selected==='ur'?'UR':'EN';langMenu.hidden=true;langButton.setAttribute('aria-expanded','false');});});}",
     "var token='';try{token=localStorage.getItem('nq_token')||'';}catch(e){}",
     "function showMember(isMember){if(guest)guest.hidden=isMember;if(member)member.hidden=!isMember;}",
-    "if(token){fetch(apiBase+'/api/auth/me/',{headers:{Authorization:'Token '+token,Accept:'application/json'}}).then(function(response){if(!response.ok)throw new Error('Session expired');return response.json();}).then(function(data){showMember(!!(data&&data.user&&data.user.role));}).catch(function(){showMember(false);});}",
+    "if(token){showMember(true);fetch(apiBase+'/api/auth/me/',{headers:{Authorization:'Token '+token,Accept:'application/json'}}).then(function(response){if(response.status===401||response.status===403){showMember(false);return null;}if(!response.ok)throw new Error('Session check failed: '+response.status);return response.json();}).then(function(data){if(data)showMember(!!(data.user&&data.user.role));}).catch(function(error){console.warn('Could not verify the public-page session.',error);});}else{showMember(false);}",
     "var logout=document.getElementById('publicLogoutBtn');",
     "if(logout)logout.addEventListener('click',function(){var status=document.getElementById('publicLogoutStatus');var currentToken='';try{currentToken=localStorage.getItem('nq_token')||'';}catch(e){}if(!currentToken){location.reload();return;}logout.disabled=true;if(status)status.textContent='Logging out…';fetch(apiBase+'/api/auth/logout/',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Token '+currentToken},body:'{}'}).then(function(response){if(!response.ok)throw new Error('Logout failed');try{localStorage.removeItem('nq_token');}catch(e){}location.reload();}).catch(function(){logout.disabled=false;if(status)status.textContent='Could not log out. Please try again.';});});",
     "})();",
