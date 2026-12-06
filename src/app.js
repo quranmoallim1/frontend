@@ -113,7 +113,7 @@ var FALLBACK_NEWS=[
 ];
 var COURSES=FALLBACK_COURSES.slice(), TEACHERS=FALLBACK_TEACHERS.slice(), PACKAGES=FALLBACK_PACKAGES.slice(), REVIEWS=FALLBACK_REVIEWS.slice();
 var SETTINGS=mergeSettings(null), FAQS=FALLBACK_FAQS.slice(), SLOTLIST=[], STEPS=FALLBACK_STEPS.slice(), NEWS=FALLBACK_NEWS.slice(), PAGES=[], LANDING_PAGES=[], KPIS={students:"",teachers:"",rating:"",countries:""};
-var editingTeacherId="", editingCourseId="", editingPackageId="", editingReviewId="", editingFaqId="", editingSlotId="", editingStepId="", editingNewsId="";
+var editingTeacherId="", editingCourseId="", editingPackageId="", editingReviewId="", editingFaqId="", editingSlotId="", editingStepId="", editingNewsId="", editingLegalPageSlug="";
 var pkgSlotDraft=[];
 var PKG_DEFAULT_SLOTS=[{weekday:0,startTime:"17:00",durationMin:30,teacherName:"",label:"Mon 17:00"},{weekday:2,startTime:"17:00",durationMin:30,teacherName:"",label:"Wed 17:00"},{weekday:4,startTime:"17:00",durationMin:30,teacherName:"",label:"Fri 17:00"}];
 var authToken="", currentUser=null, currentView="home";
@@ -1106,8 +1106,6 @@ function renderSite(){
   setSection("homeCommunityCta",community.ctaLabel);
   var copyEl=$("homeFootCopyright");
   if(copyEl) copyEl.textContent=sectionText(footer.copyright||"\u00a9 {year} {site}. All rights reserved.");
-  var legalIntro=$("legalBrandIntro");
-  if(legalIntro) legalIntro.textContent=siteBrand()+" provides live online Quran tutoring.";
   var kr=$("kpiRow");
   if(kr){
     var kv=[{v:KPIS.students,l:"Students worldwide"},{v:KPIS.teachers,l:"Certified teachers"},{v:KPIS.rating?KPIS.rating+"★":"",l:"Parent rating"},{v:KPIS.countries,l:"Countries served"}].filter(function(k){return String(k.v||"").trim()!=="";});
@@ -1125,12 +1123,16 @@ function renderSite(){
   if(st) st.innerHTML=activeSteps().map(function(s){ return "<li>"+esc(s.text)+"</li>"; }).join("");
   var fq=$("faqBox");
   if(fq) fq.innerHTML=activeFaqs().map(function(x,i){ return "<details"+(i===0?" open":"")+"><summary>"+esc(x.q)+"</summary><div class='muted'>"+esc(x.a)+"</div></details>"; }).join("");
-  PAGES.forEach(function(p){
-    if(!p.custom) return;
-    var map={terms:"legalTerms",privacy:"legalPrivacy",refund:"legalRefund"};
-    var host=$(map[p.id]); if(!host) return;
-    var attachment=safeUrl(p.attachment_url); host.innerHTML="<h2 style='margin-top:0'>"+esc(p.title||"")+"</h2>"+pageBodyHTML(p.body)+(attachment?"<p><a href='"+esc(attachment)+"' target='_blank' rel='noopener noreferrer'>View attached document</a></p>":"");
-  });
+  var legalHost=$("legalPagesContent");
+  if(legalHost){
+    var legalIds={terms:"legalTerms",privacy:"legalPrivacy",refund:"legalRefund"};
+    legalHost.innerHTML=PAGES.map(function(p){
+      var slug=String(p.slug||p.id||"");
+      var cardId=legalIds[slug]||("legal-page-"+slug);
+      var attachment=safeUrl(p.attachment_url);
+      return "<article class='card' id='"+esc(cardId)+"'><h2 style='margin-top:0'>"+esc(p.title||"")+"</h2>"+pageBodyHTML(p.body)+(attachment?"<p><a href='"+esc(attachment)+"' target='_blank' rel='noopener noreferrer'>View attached document</a></p>":"")+"</article>";
+    }).join("")||"<div class='card'><p class='muted'>No legal pages have been published.</p></div>";
+  }
   var c=SETTINGS.contact||{};
   var digits=String(c.whatsapp||"").replace(/\D/g,"");
   if(digits==="923000000000"||digits==="923001234567") digits="";
@@ -3338,19 +3340,17 @@ window.fillSettingsForm=function(){
   var aw=$("wsAdmWaived"); if(aw) aw.checked=!!f.admissionWaived;
   set("wsDiscPct",f.familyDiscountPct!=null?f.familyDiscountPct:20); set("wsDiscKids",f.familyDiscountMinKids!=null?f.familyDiscountMinKids:3);
   set("wsTrialDays",t.days||3); set("wsTrialHours",t.confirmHours||24);
-  var pg=$("pgSelect");
-  if(pg&&!pg.options.length){
-    pg.innerHTML="";
-    [["terms","Terms & Conditions"],["privacy","Privacy Policy"],["refund","Fee & Refund Policy"]].forEach(function(p){ var o=document.createElement("option"); o.value=p[0]; o.textContent=p[1]; pg.appendChild(o); });
-  }
   fillPageForm();
 };
 window.fillPageForm=function(){
-  var id=($("pgSelect")&&$("pgSelect").value)||"terms";
-  var p=PAGES.find(function(x){return x.id===id;});
+  var p=PAGES.find(function(x){return String(x.slug||x.id||"")===editingLegalPageSlug;});
+  var title=$("pgEditorTitle"), save=$("pgSaveBtn"), slug=$("pgSlug");
+  if(title) title.textContent=p?"Edit Legal Page":"Add Legal Page";
+  if(save) save.textContent=p?"Save legal page":"Add legal page";
+  if(slug){ slug.value=p?String(p.slug||p.id||""):""; slug.readOnly=!!p; }
   if($("pgTitle")) $("pgTitle").value=p?(p.title||""):"";
   if($("pgBody")) $("pgBody").value=p?(p.body||""):"";
-  var m=$("pgMsg"); if(m) m.textContent=p&&p.custom?"Edited by admin — live on the Legal page.":"Default text — save to customize.";
+  var m=$("pgMsg"); if(m) m.textContent=p?(p.custom?"Edited by admin — live on the Legal page.":"Default legal page — saving changes will update it."):"Create a new public legal page.";
 };
 window.saveContactUI=async function(){
   var m=$("wsMsg");
@@ -3399,17 +3399,23 @@ window.saveSettingsUI=async function(){
   catch(e){ if(m) m.textContent="Error: "+e.message; if(m2&&m2!==m) m2.textContent="Error: "+e.message; }
 };
 window.savePageUI=async function(){
-  var m=$("pgMsg"); m.textContent="Saving...";
-  var id=($("pgSelect")&&$("pgSelect").value)||"terms";
+  var m=$("pgMsg"); if(m) m.textContent="Saving...";
+  var title=($("pgTitle")&&$("pgTitle").value||"").trim();
+  var slug=($("pgSlug")&&$("pgSlug").value||"").trim().toLowerCase();
+  if(!title){ if(m) m.textContent="Enter a page title."; return; }
+  if(!slug) slug=title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)){ if(m) m.textContent="Enter a URL slug using lowercase letters, numbers and hyphens."; return; }
+  if(!editingLegalPageSlug&&PAGES.some(function(page){return String(page.slug||page.id||"")===slug;})){ if(m) m.textContent="A legal page with this URL slug already exists."; return; }
   try{
-    await rpc("savePage",authPayload({id:id,title:$("pgTitle").value.trim(),body:$("pgBody").value}));
+    await rpc("savePage",authPayload({id:editingLegalPageSlug||undefined,slug:slug,title:title,body:$("pgBody").value}));
     await loadCatalog();
     renderWebsitePagesMenu();
+    editingLegalPageSlug=slug;
     fillPageForm();
-    m.textContent="✓ Saved — Legal page is live.";
+    if(m) m.textContent="✓ Saved — Legal page is live.";
     toast("Legal page saved.");
   }
-  catch(e){ m.textContent="Error: "+e.message; }
+  catch(e){ if(m) m.textContent="Error: "+e.message; }
 };
 
 /* ---------- SEO landing pages ---------- */
@@ -3438,10 +3444,11 @@ window.openWebsitePageEditor=function(kind,id){
   if(kind==="legal"){
     if(landing) landing.classList.add("hidden");
     if(legal) legal.classList.remove("hidden");
-    var pageSelect=$("pgSelect"); if(pageSelect) pageSelect.value=id||"terms";
+    editingLegalPageSlug=PAGES.some(function(page){return String(page.slug||page.id||"")===String(id||"");})?String(id||""):"";
     fillPageForm();
     return;
   }
+  editingLegalPageSlug="";
   if(legal) legal.classList.add("hidden");
   if(landing) landing.classList.remove("hidden");
   var select=$("lpSelect");

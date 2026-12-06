@@ -255,7 +255,13 @@ var RPC = {
   },
   deleteNews: function (o) { return del("/api/news/" + nid2(o.id) + "/").then(function () { return { ok: true }; }); },
   savePage: function (o) {
-    return wrap("page", put("/api/pages/" + o.id + "/", { title: o.title, body: o.body }));
+    var b = bodySansToken(o);
+    if (b.id) {
+      var id = b.id;
+      delete b.id;
+      return wrap("page", put("/api/pages/" + encodeURIComponent(id) + "/", b));
+    }
+    return wrap("page", post("/api/pages/", b));
   },
   listLandingPages: function (o) { return wrap("landingPages", get("/api/landing-pages/", o)); },
   saveLandingPage: function (o) {
