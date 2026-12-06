@@ -1032,12 +1032,12 @@ function renderSite(){
       var a=social.querySelector("."+x.cls); if(!a) return;
       var url=String(x.url||"").trim();
       if(!url){
-        if(x.key==="whatsapp") a.style.display="none";
+        a.style.display="none";
         return;
       }
       if(x.key==="whatsapp"&&!/^https?:/i.test(url)) url="https://wa.me/"+url.replace(/[^0-9]/g,"");
-      if(x.key==="whatsapp") a.style.display="";
-      if(!/^https?:/i.test(url)) return;
+      if(!/^https?:/i.test(url)){ a.style.display="none"; return; }
+      a.style.display="";
       a.setAttribute("href",url);
       a.setAttribute("target","_blank");
       a.setAttribute("rel","noopener noreferrer");
@@ -1149,8 +1149,9 @@ function renderSite(){
   });
   [[".pf-fb",c.facebook],[".pf-yt",c.youtube],[".pf-ig",c.instagram],[".pf-tt",c.tiktok],[".pf-li",c.linkedin]].forEach(function(pair){
     document.querySelectorAll(pair[0]).forEach(function(el){
-      if(pair[1]){ el.href=pair[1]; el.target="_blank"; el.rel="noopener"; el.style.opacity="1"; el.onclick=null; }
-      else if(!el.closest("#homeSocialIcons")){ el.href="javascript:void(0)"; el.style.opacity=".45"; el.onclick=function(e){e.preventDefault();}; }
+      var url=String(pair[1]||"").trim();
+      if(/^https?:/i.test(url)){ el.href=url; el.target="_blank"; el.rel="noopener noreferrer"; el.style.display=""; el.style.opacity="1"; el.onclick=null; }
+      else{ el.style.display="none"; el.onclick=null; }
     });
   });
   var td=$("trialDesc"); if(td) td.textContent="No payment needed for trial ("+days+"-day free). We call you to confirm timing.";

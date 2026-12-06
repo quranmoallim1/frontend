@@ -136,6 +136,7 @@ test("Worker routing keeps app routes, serves real 404s, and handles landing-pag
       assert.match(html, /class="site-header public-shell-header"/);
       assert.match(html, /class="home-footer public-site-footer"/);
       assert.match(html, /<body class="public-site" data-api-base=/);
+      assert.match(html, /body\{[^}]*background:#fbfcf9/);
       assert.match(html, /id="publicLangBtn"/);
       assert.match(html, /id="publicMenuToggle"[^>]+aria-controls="publicMenuPanel"/);
       assert.match(html, /id="publicMenuPanel"/);

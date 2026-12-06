@@ -306,7 +306,7 @@ const PAGE_CSS = `
 :root{--green:#0d5c46;--green-2:#0f7a5c;--gold:#c9a227;--ink:#13251e;--muted:#5b6b63;--line:#e3e9e5;--bg:#f6faf7}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.65;-webkit-font-smoothing:antialiased}
+body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#fbfcf9;line-height:1.65;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 img{max-width:100%;display:block}
 .wrap{width:min(1080px,calc(100% - 40px));margin:0 auto}
