@@ -332,11 +332,14 @@ img{max-width:100%;display:block}
 .brand-mark{width:64px;height:64px;display:grid;place-items:center;background:linear-gradient(145deg,#edf4ee,#dcebe2);color:#07583b;box-shadow:inset 0 0 0 1px rgba(7,88,59,.08);font-size:32px;flex:0 0 auto}
 .brand-mark.has-site-logo{display:flex;align-items:center;justify-content:center;width:auto;min-width:0;max-width:220px;height:64px;background:none;box-shadow:none;overflow:hidden}
 .brand-copy{min-width:0}
-.brand-copy strong{display:block;font:700 25px/1.1 Georgia,serif;color:#073d2d}
-.brand-copy small{display:block;color:#68796f;font-size:11px;font-weight:500;letter-spacing:.4px}
+.brand-copy strong{display:block;font:800 18px Inter,"Segoe UI",Arial,sans-serif;color:#073d2d}
+.brand-copy small{display:block;color:#68796f;font:500 11px Inter,"Segoe UI",Arial,sans-serif;letter-spacing:.4px}
 .top-actions,.top-auth{display:flex;align-items:center;gap:8px}
 .top-auth-btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid #07583b;background:#07583b;color:#fff;padding:12px 22px;border-radius:10px;font-weight:800;font-size:12px;line-height:1;text-decoration:none;white-space:nowrap;box-shadow:0 3px 9px rgba(7,88,59,.12)}
 .top-auth-btn:hover{background:#0b6b4f}
+.top-auth-btn.public-logout{width:42px;height:42px;padding:0;border-color:#d7ae55;background:#f8f6ef;color:#07583b;box-shadow:0 3px 10px rgba(7,88,59,.13)}
+.top-auth-btn.public-logout:hover{background:#d7ae55;border-color:#c69b3f;color:#073d2d}
+.top-auth-btn.public-logout svg{display:block;width:18px;height:18px}
 .public-nav{display:flex;align-items:center;gap:22px;margin-left:auto}
 .public-nav a{font-size:13px;font-weight:700;color:#33513f;text-decoration:none;white-space:nowrap;padding:6px 0;border-bottom:2px solid transparent}
 .public-nav a:hover,.public-nav a.selected{color:#07583b;border-bottom-color:#e6c65c}
@@ -405,8 +408,8 @@ section.block h2{font-size:24px;margin:0 0 14px;letter-spacing:-.2px}
 .home-footer-brand{display:flex;align-items:center;gap:10px;min-width:0}
 .home-footer-brand>span{font-size:42px;color:#e6c65c}
 .home-footer-brand>span.has-site-logo{width:auto;max-width:220px;height:64px;display:flex;align-items:center;flex:0 0 auto}
-.home-footer-brand b{font:700 25px Georgia,serif;display:block}
-.home-footer-brand small{color:#f0d56d}
+.home-footer-brand b{font:700 23px Georgia,serif;display:block}
+.home-footer-brand small{color:#b9d0c1;font:400 13px/1.4 Inter,"Segoe UI",Arial,sans-serif}
 .home-footer-links,.home-footer-connect{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0}
 .home-footer-links>b,.home-footer-connect>b{margin-bottom:2px}
 .home-footer a{color:#fff;text-decoration:none;font-size:12px}
@@ -443,8 +446,8 @@ section.block h2{font-size:24px;margin:0 0 14px;letter-spacing:-.2px}
   .brand{gap:5px}
   .brand-mark{width:36px;height:36px;font-size:22px}
   .brand-mark.has-site-logo{width:auto;max-width:140px;height:42px}
-  .brand-copy strong{font-size:clamp(16px,5vw,19px)}
-  .brand-copy small{font-size:9px}
+  .brand-copy strong{font-size:16px}
+  .brand-copy small{font-size:10px}
   .top-auth{gap:5px}
   .top-auth-btn{padding:9px 10px;font-size:10px}
   .home-footer-main{grid-template-columns:1fr;padding:20px}
@@ -480,7 +483,7 @@ function shell(opts) {
     opts.image ? '<meta name="twitter:image" content="' + esc(opts.image) + '">' : "",
     opts.structured ? '<script type="application/ld+json">' + jsonLd(opts.structured) + "</script>" : "",
     "<style>" + PAGE_CSS + "</style>",
-    '<link rel="stylesheet" href="/src/public-shell.css?v=public-shell-2026-12-06-v2">',
+    '<link rel="stylesheet" href="/src/public-shell.css?v=public-shell-2026-12-06-v3">',
     "</head>",
   ].join("");
 

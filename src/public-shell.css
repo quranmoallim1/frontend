@@ -9,8 +9,13 @@ body.public-site:not(.portal-mode) .btn,
 body.public-site:not(.portal-mode) .top-auth-btn,
 body.public-site:not(.portal-mode) [role="button"]{border-radius:var(--public-button-radius)}
 body.public-site:not(.portal-mode) .top-auth-btn{min-height:42px}
-body.public-site:not(.portal-mode) .public-logout{width:42px;height:42px;flex:0 0 42px;padding:0}
+body.public-site:not(.portal-mode) .public-logout{width:42px;height:42px;flex:0 0 42px;padding:0;border:1px solid #d7ae55;background:#f8f6ef;color:#07583b;box-shadow:0 3px 10px rgba(7,88,59,.13)}
+body.public-site:not(.portal-mode) .public-logout:hover{background:#d7ae55;border-color:#c69b3f;color:#073d2d}
 body.public-site:not(.portal-mode) .public-logout svg{display:block;width:18px;height:18px}
+body.public-site #brandName,
+body.public-site .brand-copy strong{font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:18px;font-weight:800;line-height:normal;letter-spacing:normal;color:#073d2d}
+body.public-site #brandTagline,
+body.public-site .brand-copy small{font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:11px;font-weight:500;line-height:normal;letter-spacing:.4px;color:#68796f}
 
 @media(max-width:860px){
   body.public-site .topbar-in{position:relative;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-height:64px;padding:8px 12px}
@@ -20,7 +25,7 @@ body.public-site:not(.portal-mode) .public-logout svg{display:block;width:18px;h
   body.public-site .brand>div:not(.brand-mark){min-width:0}
   body.public-site .brand-copy{min-width:0}
   body.public-site #brandName,
-  body.public-site .brand-copy strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(14px,4.4vw,17px)}
+  body.public-site .brand-copy strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   body.public-site #brandTagline,
   body.public-site .brand-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
   body.public-site .public-menu-toggle{display:inline-flex;align-items:center;justify-content:center;flex:0 0 42px;width:42px;height:42px;padding:9px;border:1px solid #dcebe2;border-radius:10px;background:#fff;color:#07583b;cursor:pointer}
@@ -37,6 +42,8 @@ body.public-site:not(.portal-mode) .public-logout svg{display:block;width:18px;h
 }
 
 @media(max-width:560px){
+  body.public-site #brandName,
+  body.public-site .brand-copy strong{font-size:16px}
   body.public-site .langbar-in{gap:8px;padding:4px 12px}
   body.public-site .top-contact-group{gap:6px;flex-wrap:nowrap}
   body.public-site .top-contact{gap:4px;font-size:10px}
@@ -55,8 +62,8 @@ body.public-site .home-footer-main{display:grid;grid-template-columns:minmax(0,1
 .home-footer-brand{display:flex;align-items:center;gap:10px;min-width:0}
 .home-footer-brand>span{font-size:42px;color:#e6c65c}
 .home-footer-brand>span.has-site-logo{display:flex;align-items:center;flex:0 0 auto;width:auto;max-width:220px;height:64px}
-.home-footer-brand b{display:block;font:700 23px Georgia,serif}
-.home-footer-brand small{color:#b9d0c1}
+body.public-site .home-footer-brand b{display:block;font:700 23px Georgia,serif}
+body.public-site .home-footer-brand small{color:#b9d0c1;font:400 13px/1.4 Inter,"Segoe UI",Arial,sans-serif}
 .home-footer-main>div>b{color:#fff}
 .home-footer-links,.home-footer-connect{display:flex;flex-direction:column;align-items:flex-start;gap:11px;min-width:0}
 .home-footer-links>b,.home-footer-connect>b{margin-bottom:3px;color:#f1d27b;font-size:13px;letter-spacing:.04em}
