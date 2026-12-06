@@ -561,7 +561,7 @@ function shell(opts) {
   const footer = [
     '<footer class="home-footer public-site-footer"><div class="home-footer-main">',
     '<div class="home-footer-brand">' + footerMark + '<div><b>' + esc(opts.site.brand) + "</b><small>" + esc(opts.site.tagline) + "</small></div></div>",
-    '<div class="home-footer-links"><b>Explore</b><a href="/courses">Courses</a><a href="/blog">Blog</a><a href="/#home-about-inline">About Us</a><a href="/#home-testimonial">Testimonials</a><a href="/#sec-faq">FAQs</a><a href="/tregister">Join as a Teacher</a></div>',
+    '<div class="home-footer-links"><b>Explore</b><a href="/courses">Courses</a><a href="/blog">Blog</a><a href="/#home-about-inline">About Us</a><a href="/#home-testimonial">Testimonials</a><a href="/#sec-faq">FAQs</a><a href="/trial">Join as a Teacher</a></div>',
     '<div class="home-footer-connect"><b>Connect With Us</b><div class="home-social-icons">' + socialLinks + "</div></div>",
     '<div class="home-footer-tag">Spreading the Light of Quran<br>Across the World</div>',
     "</div><div class=\"home-footer-bottom\"><span>© " + new Date().getFullYear() + " " + esc(opts.site.brand) + ". All rights reserved.</span><span><a href=\"/legal\">Privacy Policy</a>　|　<a href=\"/legal\">Terms &amp; Conditions</a></span></div></footer>",
@@ -735,7 +735,7 @@ function renderCoursePage(course, data, site) {
       : "",
     '<section class="block"><h2>Plans &amp; fees</h2>' + packagesMarkup(data.packages, course) + "</section>",
     timetableMarkup(data.packages, course),
-    '<section class="block"><div class="cta-band"><div><h2>Start your ' + esc(course.name) + ' journey</h2><p>Book a free trial class — no payment needed. We will match you with a teacher and confirm your timezone.</p></div><a class="btn btn-primary" href="' + esc(registerHref) + '">Book free trial</a></div></section>',
+    '<section class="block"><div class="cta-band"><div><h2>Start your ' + esc(course.name) + ' journey</h2><p>Book a free trial class — no payment needed. We will match you with a teacher and confirm your timezone.</p></div><a class="btn btn-primary" href="' + esc(registerHref) + '">Register</a></div></section>',
     related.length
       ? '<section class="block"><h2>Other courses</h2><div class="related">' + related.map(function (c) {
           return '<a href="/courses/' + esc(courseSlug(c)) + '"><b>' + esc(c.name) + "</b><span>" + esc(truncate(c.tagline || c.desc || "Live online classes", 90)) + "</span></a>";
@@ -777,7 +777,7 @@ function renderCoursesIndex(data, site) {
     '<section class="block"><h1 style="font-size:clamp(30px,4vw,42px);margin:0 0 12px;letter-spacing:-.5px">Online Quran Courses</h1>',
     '<p style="color:#5b6b63;max-width:70ch;margin:0 0 8px">Structured, one-to-one Quran classes for children and adults, taught live by qualified male and female teachers. Choose a course below to see the syllabus, plans and timetable.</p></section>',
     courses.length ? '<div class="course-grid">' + cards + "</div>" : '<div class="empty">Course information is being updated. Please check back soon.</div>',
-    '<section class="block" style="margin-top:40px"><div class="cta-band"><div><h2>Not sure where to start?</h2><p>Book a free trial class and we will recommend the right course.</p></div><a class="btn btn-primary" href="/register">Book free trial</a></div></section>',
+    '<section class="block" style="margin-top:40px"><div class="cta-band"><div><h2>Not sure where to start?</h2><p>Book a free trial class and we will recommend the right course.</p></div><a class="btn btn-primary" href="/register">Register</a></div></section>',
     "</div>",
   ].join("");
 
@@ -828,7 +828,7 @@ function renderBlogIndex(pages, site) {
     '<section class="block"><h1 style="font-size:clamp(30px,4vw,42px);margin:0 0 12px;letter-spacing:-.5px">Quran Learning Blog</h1>',
     '<p style="color:#5b6b63;max-width:70ch;margin:0 0 8px">Guidance, tips and articles on learning the Quran online — from choosing the right course to building a daily recitation habit.</p></section>',
     posts.length ? '<div class="course-grid">' + cards + "</div>" : '<div class="empty">Articles are being prepared. Please check back soon.</div>',
-    '<section class="block" style="margin-top:40px"><div class="cta-band"><div><h2>Ready to start learning?</h2><p>Book a free trial class and we will recommend the right course for you.</p></div><a class="btn btn-primary" href="/register">Book free trial</a></div></section>',
+    '<section class="block" style="margin-top:40px"><div class="cta-band"><div><h2>Ready to start learning?</h2><p>Book a free trial class and we will recommend the right course for you.</p></div><nav class="cta-links"><a class="btn btn-primary" href="/register">Register</a><a class="btn btn-line" href="/courses">Browse courses</a><a class="btn btn-line" href="/trial">Book trial</a></nav></div></section>',
     "</div>",
   ].join("");
 
@@ -908,7 +908,7 @@ function renderLandingPage(page, site) {
       : '<div class="hero-visual" aria-hidden="true"><span class="hero-glyph">۞</span></div>',
     "</section>",
     bodyText ? '<section class="block"><div class="prose">' + renderBody(page.body) + "</div></section>" : "",
-    '<section class="block"><div class="cta-band"><div><h2>Start learning with ' + esc(site.brand) + '</h2><p>Book a free trial class — no payment needed. We will match you with a teacher and confirm your timezone.</p></div><a class="btn btn-primary" href="/register">Book free trial</a></div></section>',
+    '<section class="block"><div class="cta-band"><div><h2>Start learning with ' + esc(site.brand) + '</h2><p>Book a free trial class — no payment needed. We will match you with a teacher and confirm your timezone.</p></div><nav class="cta-links"><a class="btn btn-primary" href="/register">Register</a><a class="btn btn-line" href="/courses">Browse courses</a><a class="btn btn-line" href="/trial">Book trial</a></nav></div></section>',
     "</div>",
   ].join("");
 
@@ -1065,7 +1065,7 @@ const SPA_ROUTES = new Set([
   "/",
   "/register",
   "/trial",
-  "/tregister",
+  "/trial",
   "/classroom",
   "/parent",
   "/student",
