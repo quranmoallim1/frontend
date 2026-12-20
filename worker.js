@@ -115,6 +115,66 @@ async function loadData(env) {
   };
 }
 
+function renderHomeCourses(courses) {
+  return courses.map(function (course) {
+    const image = cloudinaryImageVariant(courseImage(course), 640, 360);
+    const photo = image
+      ? "<img class='course-photo' src='" + esc(image) + "' width='640' height='360' alt='" + esc(course.name) + " course lesson' loading='lazy' decoding='async'>"
+      : "<div class='course-photo course-photo-placeholder' aria-hidden='true'>۞</div>";
+    const slug = courseSlug(course);
+    const href = "/courses/" + encodeURIComponent(slug);
+    const details = [course.level, course.dur,
+      course.classDurationMin ? String(course.classDurationMin) + " min/class" : "",
+      course.daysPerWeek ? String(course.daysPerWeek) + " days/week" : "",
+    ].filter(function (value) { return String(value || "").trim(); });
+    const meta = details.map(function (value) {
+      return "<span class='course-meta-item'>" + esc(String(value)) + "</span>";
+    }).join("");
+    const price = +course.fee > 0
+      ? "$" + esc(String(course.fee)) + " / month"
+      : "Fee confirmed after registration";
+    return "<div class='card course-card'>" + photo +
+      "<div class='course-card-body'><div class='course-meta'>" + meta + "</div>" +
+      "<h3>" + esc(course.name) + "</h3><div class='muted'>" + esc(course.desc || "") +
+      "</div><div class='price' style='margin:8px 0'>" + price + "</div>" +
+      "<a class='btn line small' href='" + esc(href) + "'>View Course →</a></div></div>";
+  }).join("");
+}
+
+async function handleHomePage(request, env) {
+  const assetResponse = await env.ASSETS.fetch(request);
+  if (!assetResponse.ok || request.method !== "GET") return assetResponse;
+
+  let courses;
+  try {
+    courses = asList(await fetchJson(apiBase(env), "/api/courses/"));
+    courses = courses.filter(function (course) { return course.active !== false; });
+  } catch (error) {
+    console.warn("homepage course pre-render skipped:", error);
+    return assetResponse;
+  }
+  if (!courses.length) return assetResponse;
+
+  const html = await assetResponse.text();
+  const cards = renderHomeCourses(courses);
+  const rendered = html.replace(
+    /(<div\b(?=[^>]*\bid=["']courseGrid["'])[^>]*>)\s*<\/div>/,
+    function (_match, openingTag) { return openingTag + cards + "</div>"; },
+  );
+  if (rendered === html) return assetResponse;
+
+  const headers = new Headers(assetResponse.headers);
+  ["content-encoding", "content-length", "etag", "last-modified"].forEach(function (name) {
+    headers.delete(name);
+  });
+  headers.set("cache-control", "no-cache");
+  return new Response(rendered, {
+    status: assetResponse.status,
+    statusText: assetResponse.statusText,
+    headers: headers,
+  });
+}
+
 async function loadSiteContent(env) {
   try {
     return await fetchJson(apiBase(env), "/api/content/", 0);
@@ -264,15 +324,22 @@ function siteContext(env, url, content) {
   const settings = (content && content.settings) || {};
   const contact = settings.contact || {};
   const site = settings.site || {};
+  const brand = String(site.brand || "").trim();
+  const whatsapp = String(contact.whatsapp || "").replace(/[^\d]/g, "");
+  const phoneDigits = String(contact.display || "").replace(/[^\d]/g, "");
+  // Repository placeholder contact values must never reach public pages.
+  const isPlaceholder = function (digits) {
+    return digits === "923000000000" || digits === "923001234567";
+  };
   return {
     origin: String(env.SITE_ORIGIN || url.origin).replace(/\/+$/, ""),
     apiBase: apiBase(env),
-    brand: site.brand || BRAND_FALLBACK,
+    brand: !brand || brand === "Noor-E-Quran" ? BRAND_FALLBACK : brand,
     logoDarkUrl: safeImageUrl(site.logoDarkUrl || site.logoUrl),
     logoLightUrl: safeImageUrl(site.logoLightWithTextUrl || site.logoUrl),
     email: contact.email || "",
-    phone: contact.display || "",
-    whatsapp: String(contact.whatsapp || "").replace(/[^\d]/g, ""),
+    phone: isPlaceholder(phoneDigits) ? "" : String(contact.display || "").trim(),
+    whatsapp: isPlaceholder(whatsapp) ? "" : whatsapp,
     facebook: safeUrl(contact.facebook),
     youtube: safeUrl(contact.youtube),
     instagram: safeUrl(contact.instagram),
@@ -305,7 +372,20 @@ function courseImage(course) {
 }
 
 function courseDescription(course) {
-  return truncate(course.metaDescription || course.desc || "", 160);
+  const explicit = truncate(course.metaDescription || course.desc || "", 160);
+  if (explicit) return explicit;
+  const facts = [course.level, course.dur].filter(Boolean).join(", ");
+  return truncate(
+    "Study " + course.name + " online with live one-to-one lessons" +
+      (facts ? " (" + facts + ")" : "") +
+      ". Qualified male and female Quran teachers, flexible scheduling and parent progress reports.",
+    160,
+  );
+}
+
+function courseCardSummary(course) {
+  const facts = [course.level, course.dur].filter(Boolean).join(", ");
+  return "Live online " + course.name + " classes with qualified teachers" + (facts ? " — " + facts : "") + ".";
 }
 
 function pageTitle(course, site) {
@@ -565,7 +645,7 @@ function shell(opts) {
   const footer = [
     '<footer class="home-footer public-site-footer"><div class="home-footer-main">',
     '<div class="home-footer-brand">' + footerMark + '<div><b>' + esc(opts.site.brand) + "</b><small>" + esc(opts.site.tagline) + "</small></div></div>",
-    '<div class="home-footer-links"><b>Explore</b><a href="/courses">Courses</a><a href="/blog">Blog</a><a href="/#home-about-inline">About Us</a><a href="/#home-testimonial">Testimonials</a><a href="/#sec-faq">FAQs</a><a href="/trial">Join as a Teacher</a></div>',
+    '<div class="home-footer-links"><b>Explore</b><a href="/courses">Courses</a><a href="/blog">Blog</a><a href="/#home-about-inline">About Us</a><a href="/#home-testimonial">Testimonials</a><a href="/#sec-faq">FAQs</a><a href="/tregister">Join as a Teacher</a></div>',
     '<div class="home-footer-connect"><b>Connect With Us</b><div class="home-social-icons">' + socialLinks + "</div></div>",
     '<div class="home-footer-tag">Spreading the Light of Quran<br>Across the World</div>',
     "</div><div class=\"home-footer-bottom\"><span>© " + new Date().getFullYear() + " " + esc(opts.site.brand) + ". All rights reserved.</span><span><a href=\"/legal\">Privacy Policy</a>　|　<a href=\"/legal\">Terms &amp; Conditions</a></span></div></footer>",
@@ -613,7 +693,8 @@ function packagesMarkup(packages, course) {
       : "<p>Fee is confirmed after registration.</p>";
     return '<div class="empty">' + fee + "</div>";
   }
-  return '<div class="plans">' + list.map(function (p) {
+  const popularAt = list.findIndex(function (p) { return !!p.popular; });
+  return '<div class="plans">' + list.map(function (p, index) {
     const price = +p.price > 0
       ? "$" + esc(p.price) + " <small>/ month</small>"
       : "Fee on request";
@@ -624,8 +705,9 @@ function packagesMarkup(packages, course) {
       p.reports ? "Reports: " + esc(p.reports) : "",
       p.support ? "Support: " + esc(p.support) : "",
     ].filter(Boolean);
-    return '<div class="plan' + (p.popular ? " popular" : "") + '">' +
-      (p.popular ? '<span class="pop">Most popular</span>' : "") +
+    const popular = index === popularAt;
+    return '<div class="plan' + (popular ? " popular" : "") + '">' +
+      (popular ? '<span class="pop">Most popular</span>' : "") +
       "<h3>" + esc(p.name) + "</h3>" +
       '<div class="price">' + price + "</div>" +
       (rows.length ? "<ul>" + rows.map(function (r) { return "<li>" + r + "</li>"; }).join("") + "</ul>" : "") +
@@ -661,10 +743,14 @@ function renderCoursePage(course, data, site) {
   const tagline = course.tagline || course.desc || ("Live one-to-one " + course.name + " classes with qualified teachers.");
   const image = cloudinaryImageVariant(courseImage(course), 1200, 825);
 
-  // Guarantee some crawlable body copy even before the admin fills the overview.
+  // Guarantee unique, crawlable body copy even before the admin fills the overview.
   const overview = course.overview || course.desc ||
-    ("Our " + course.name + " course is taught live, one-to-one, by qualified male and female Quran teachers. " +
-     "Lessons are scheduled around your timezone and progress is tracked for parents in the online portal.");
+    ("The " + course.name + " course at " + site.brand + " is taught live, one-to-one, by qualified male and female Quran teachers. " +
+     (course.level ? "It is designed for " + String(course.level).toLowerCase() + " learners. " : "") +
+     (course.dur ? "The recommended study period is " + course.dur + ". " : "") +
+     (course.classDurationMin ? "Lessons run for " + course.classDurationMin + " minutes" +
+       (course.daysPerWeek ? ", " + course.daysPerWeek + " days per week" : "") + ". " : "") +
+     "Sessions are scheduled around your timezone, and parents can follow attendance and progress in the online portal.");
 
   const outcomes = bullets(course.outcomes);
   const related = data.courses.filter(function (c) { return courseSlug(c) !== slug; }).slice(0, 4);
@@ -742,7 +828,7 @@ function renderCoursePage(course, data, site) {
     '<section class="block"><div class="cta-band"><div><h2>Start your ' + esc(course.name) + ' journey</h2><p>Book a free trial class — no payment needed. We will match you with a teacher and confirm your timezone.</p></div><a class="btn btn-primary" href="' + esc(registerHref) + '">Register</a></div></section>',
     related.length
       ? '<section class="block"><h2>Other courses</h2><div class="related">' + related.map(function (c) {
-          return '<a href="/courses/' + esc(courseSlug(c)) + '"><b>' + esc(c.name) + "</b><span>" + esc(truncate(c.tagline || c.desc || "Live online classes", 90)) + "</span></a>";
+          return '<a href="/courses/' + esc(courseSlug(c)) + '"><b>' + esc(c.name) + "</b><span>" + esc(truncate(c.tagline || c.desc || courseCardSummary(c), 90)) + "</span></a>";
         }).join("") + "</div></section>"
       : "",
     "</div>",
@@ -770,7 +856,7 @@ function renderCoursesIndex(data, site) {
     return '<a class="course-card" href="/courses/' + esc(courseSlug(c)) + '">' +
       '<div class="thumb">' + (img ? '<img src="' + esc(img) + '" width="640" height="360" alt="' + esc(c.name) + ' course" loading="lazy" decoding="async">' : "۞") + "</div>" +
       '<div class="body"><h2>' + esc(c.name) + "</h2>" +
-      "<p>" + esc(c.tagline || c.desc || ("Live online " + c.name + " classes with qualified teachers.")) + "</p>" +
+      "<p>" + esc(c.tagline || c.desc || courseCardSummary(c)) + "</p>" +
       (meta ? '<div class="meta">' + meta + "</div>" : "") +
       '<span class="more">View course →</span></div></a>';
   }).join("");
@@ -780,7 +866,7 @@ function renderCoursesIndex(data, site) {
     '<p class="crumbs"><a href="/">Home</a> <span>›</span> <span>Courses</span></p>',
     '<section class="block"><h1 style="font-size:clamp(30px,4vw,42px);margin:0 0 12px;letter-spacing:-.5px">Online Quran Courses</h1>',
     '<p style="color:#5b6b63;max-width:70ch;margin:0 0 8px">Structured, one-to-one Quran classes for children and adults, taught live by qualified male and female teachers. Choose a course below to see the syllabus, plans and timetable.</p></section>',
-    courses.length ? '<div class="course-grid">' + cards + "</div>" : '<div class="empty">Course information is being updated. Please check back soon.</div>',
+    courses.length ? '<div class="course-grid">' + cards + "</div>" : '<div class="empty">No courses are published yet. Book a free trial and we will recommend the right starting point for you.</div>',
     '<section class="block" style="margin-top:40px"><div class="cta-band"><div><h2>Not sure where to start?</h2><p>Book a free trial class and we will recommend the right course.</p></div><a class="btn btn-primary" href="/register">Register</a></div></section>',
     "</div>",
   ].join("");
@@ -802,6 +888,7 @@ function renderCoursesIndex(data, site) {
     title: "Online Quran Courses | " + site.brand,
     description: "Browse online Quran courses for kids and adults: Noorani Qaida, Nazra, Hifz, Tajweed and more. Live one-to-one classes with qualified teachers.",
     canonical: canonical,
+    robots: courses.length ? "index, follow" : "noindex, follow",
     site: site,
     body: body,
     structured: itemList,
@@ -831,7 +918,7 @@ function renderBlogIndex(pages, site) {
     '<p class="crumbs"><a href="/">Home</a> <span>›</span> <span>Blog</span></p>',
     '<section class="block"><h1 style="font-size:clamp(30px,4vw,42px);margin:0 0 12px;letter-spacing:-.5px">Quran Learning Blog</h1>',
     '<p style="color:#5b6b63;max-width:70ch;margin:0 0 8px">Guidance, tips and articles on learning the Quran online — from choosing the right course to building a daily recitation habit.</p></section>',
-    posts.length ? '<div class="course-grid">' + cards + "</div>" : '<div class="empty">Articles are being prepared. Please check back soon.</div>',
+    posts.length ? '<div class="course-grid">' + cards + "</div>" : '<div class="empty">No articles have been published yet. Browse our courses or book a free trial to get started.</div>',
     '<section class="block" style="margin-top:40px"><div class="cta-band"><div><h2>Ready to start learning?</h2><p>Book a free trial class and we will recommend the right course for you.</p></div><nav class="cta-links"><a class="btn btn-primary" href="/register">Register</a><a class="btn btn-line" href="/courses">Browse courses</a><a class="btn btn-line" href="/trial">Book trial</a></nav></div></section>',
     "</div>",
   ].join("");
@@ -853,6 +940,7 @@ function renderBlogIndex(pages, site) {
     title: "Quran Learning Blog | " + site.brand,
     description: "Articles and guidance on learning the Quran online: choosing a course, Tajweed, Hifz, and building a daily Quran habit with qualified teachers.",
     canonical: canonical,
+    robots: posts.length ? "index, follow" : "noindex, follow",
     site: site,
     body: body,
     structured: itemList,
@@ -933,23 +1021,38 @@ function renderLandingPage(page, site) {
 /* ------------------------------------------------------ sitemap + robots */
 
 function renderSitemap(data, site) {
-  const today = new Date().toISOString().slice(0, 10);
+  const pages = (data.landingPages || []).filter(function (p) {
+    return plainText(p.body).length > 0;
+  });
   const urls = [
     { loc: site.origin + "/", priority: "1.0", changefreq: "weekly" },
-    { loc: site.origin + "/courses", priority: "0.9", changefreq: "weekly" },
-    { loc: site.origin + "/blog", priority: "0.7", changefreq: "weekly" },
-  ].concat(data.courses.map(function (c) {
-    return { loc: site.origin + "/courses/" + courseSlug(c), priority: "0.8", changefreq: "monthly" };
-  })).concat((data.landingPages || []).filter(function (p) {
-    return plainText(p.body).length > 0;
-  }).map(function (p) {
-    return { loc: site.origin + "/" + landingSlug(p) + "/", priority: "0.8", changefreq: "monthly" };
-  }));
+  ];
+  // Only advertise index hubs that actually have content. Empty hubs are
+  // rendered `noindex`, so listing them here would send Google to thin pages.
+  if (data.courses.length) {
+    urls.push({ loc: site.origin + "/courses", priority: "0.9", changefreq: "weekly" });
+  }
+  if (pages.length) {
+    urls.push({ loc: site.origin + "/blog", priority: "0.7", changefreq: "weekly" });
+  }
+  data.courses.forEach(function (c) {
+    urls.push({ loc: site.origin + "/courses/" + courseSlug(c), priority: "0.8", changefreq: "monthly" });
+  });
+  pages.forEach(function (p) {
+    const lastmod = String(p.updatedAt || p.updated_at || "").slice(0, 10);
+    urls.push({
+      loc: site.origin + "/" + landingSlug(p) + "/",
+      priority: "0.8",
+      changefreq: "monthly",
+      lastmod: /^\d{4}-\d{2}-\d{2}$/.test(lastmod) ? lastmod : "",
+    });
+  });
   return '<?xml version="1.0" encoding="UTF-8"?>' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
     urls.map(function (u) {
-      return "<url><loc>" + esc(u.loc) + "</loc><lastmod>" + today +
-        "</lastmod><changefreq>" + u.changefreq + "</changefreq><priority>" + u.priority + "</priority></url>";
+      return "<url><loc>" + esc(u.loc) + "</loc>" +
+        (u.lastmod ? "<lastmod>" + esc(u.lastmod) + "</lastmod>" : "") +
+        "<changefreq>" + u.changefreq + "</changefreq><priority>" + u.priority + "</priority></url>";
     }).join("") +
     "</urlset>";
 }
@@ -1078,7 +1181,7 @@ const SPA_ROUTES = new Set([
   "/",
   "/register",
   "/trial",
-  "/trial",
+  "/tregister",
   "/classroom",
   "/parent",
   "/student",
@@ -1212,6 +1315,9 @@ export default {
       }
 
       try {
+        if (url.pathname === "/" && method === "GET") {
+          return await handleHomePage(request, env);
+        }
         if (url.pathname === "/robots.txt") {
           // robots.txt needs the live origin; no backend call required.
           const site = siteContext(env, url, null);

@@ -24,7 +24,7 @@ This Worker is configured in `wrangler.jsonc`:
 - no build step and no framework
 - `assets.directory` is the repository root
 - browser navigations run through `worker.js` before the SPA fallback so
-  server-rendered course and landing-page URLs stay on their requested paths;
+  homepage course cards and course/landing-page content are server-rendered;
   app routes are passed to the SPA, while unknown extensionless paths return
   a 404 instead of silently displaying the home view
 - `/assets/*`, `/src/*`, and `/index.html` are served directly without a Worker

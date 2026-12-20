@@ -112,6 +112,7 @@ var FALLBACK_NEWS=[
   {id:"n-2",title:"Allahumma infa'ni bima 'allamtani...",detail:"'O Allah, benefit me with what You taught me.' — Tirmidhi.",active:true}
 ];
 var COURSES=FALLBACK_COURSES.slice(), TEACHERS=FALLBACK_TEACHERS.slice(), PACKAGES=FALLBACK_PACKAGES.slice(), REVIEWS=FALLBACK_REVIEWS.slice();
+var COURSE_CATALOG_LOADED=false;
 var SETTINGS=mergeSettings(null), FAQS=FALLBACK_FAQS.slice(), SLOTLIST=[], STEPS=FALLBACK_STEPS.slice(), NEWS=FALLBACK_NEWS.slice(), PAGES=[], LANDING_PAGES=[], KPIS={students:"",teachers:"",rating:"",countries:""};
 var editingTeacherId="", editingCourseId="", editingPackageId="", editingReviewId="", editingFaqId="", editingSlotId="", editingStepId="", editingNewsId="", editingLegalPageSlug="";
 var pkgSlotDraft=[];
@@ -175,7 +176,64 @@ function setMarkLogo(el,url){
     el.innerHTML=el.dataset.siteDefaultHtml;
   }
 }
-function setSiteFavicon(url){
+var _faviconBaseUrl="", _faviconBadgeCount=0, _faviconNotifCount=0, _faviconChatCount=0, _faviconMessageCount=0, _faviconGeneration=0;
+function _faviconLoadImage(url, cb){
+  try{
+    var img=new Image();
+    img.crossOrigin="anonymous";
+    img.onload=function(){ cb(img); };
+    img.onerror=function(){ cb(null); };
+    img.src=url;
+  }catch(e){ cb(null); }
+}
+function _drawFaviconBadge(baseImg, count){
+  var size=64;
+  var canvas=document.createElement("canvas");
+  canvas.width=size; canvas.height=size;
+  var ctx=canvas.getContext("2d");
+  if(!ctx) return "";
+  ctx.clearRect(0,0,size,size);
+  if(baseImg){
+    // Fit the configured image inside the square without stretching it.
+    var iw=baseImg.naturalWidth||baseImg.width||size;
+    var ih=baseImg.naturalHeight||baseImg.height||size;
+    var scale=Math.min(size/iw, size/ih);
+    var dw=Math.max(1,Math.round(iw*scale)), dh=Math.max(1,Math.round(ih*scale));
+    var dx=Math.round((size-dw)/2), dy=Math.round((size-dh)/2);
+    try{ ctx.drawImage(baseImg,dx,dy,dw,dh); }catch(e){ baseImg=null; }
+  }
+  if(!baseImg){
+    // Default favicon: green rounded square with a gold crescent mark.
+    ctx.fillStyle="#0b6b4f";
+    roundRect(ctx,0,0,size,size,14); ctx.fill();
+    ctx.fillStyle="#f4c84b";
+    ctx.beginPath(); ctx.arc(size/2,size/2,20,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#0b6b4f";
+    ctx.beginPath(); ctx.arc(size/2+9,size/2-4,18,0,Math.PI*2); ctx.fill();
+  }
+  if(count>0){
+    var text=count>99?"99+":String(count);
+    var badgeR=text.length>2?16:14;
+    var bx=size-badgeR-2, by=badgeR+2;
+    // outer ring
+    ctx.beginPath(); ctx.arc(bx,by,badgeR+3,0,Math.PI*2); ctx.fillStyle="#fffdf8"; ctx.fill();
+    // badge
+    ctx.beginPath(); ctx.arc(bx,by,badgeR,0,Math.PI*2); ctx.fillStyle="#e53935"; ctx.fill();
+    // text
+    ctx.fillStyle="#fff";
+    ctx.font="bold "+(text.length>2?13:16)+"px Arial,sans-serif";
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(text, bx, by+1);
+  }
+  try{ return canvas.toDataURL("image/png"); }catch(e){ return ""; }
+}
+function roundRect(ctx,x,y,w,h,r){
+  var rr=Math.min(r,w/2,h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+rr,y); ctx.arcTo(x+w,y,x+w,y+h,rr); ctx.arcTo(x+w,y+h,x,y+h,rr);
+  ctx.arcTo(x,y+h,x,y,rr); ctx.arcTo(x,y,x+w,y,rr); ctx.closePath();
+}
+function _applyFaviconHref(href){
   var link=document.getElementById("siteFavicon");
   if(!link){
     link=document.createElement("link");
@@ -183,14 +241,54 @@ function setSiteFavicon(url){
     link.rel="icon";
     document.head.appendChild(link);
   }
-  var safe=safeImageUrl(url);
-  if(safe) link.href=safe;
+  if(href) link.href=href;
   else link.removeAttribute("href");
+}
+function setSiteFavicon(url){
+  _faviconBaseUrl=safeImageUrl(url)||"";
+  refreshFaviconBadge();
+}
+function _syncFaviconTotal(){
+  var total=(_faviconNotifCount||0)+(_faviconChatCount||0)+(_faviconMessageCount||0);
+  if(total===_faviconBadgeCount) return;
+  _faviconBadgeCount=total;
+  refreshFaviconBadge();
+}
+function setFaviconBadgeCount(count){
+  _faviconNotifCount=Math.max(0, parseInt(count,10)||0);
+  _syncFaviconTotal();
+}
+function setFaviconChatCount(count){
+  _faviconChatCount=Math.max(0, parseInt(count,10)||0);
+  _syncFaviconTotal();
+}
+function setFaviconMessageCount(count){
+  _faviconMessageCount=Math.max(0, parseInt(count,10)||0);
+  _syncFaviconTotal();
+}
+function refreshFaviconBadge(){
+  var generation=++_faviconGeneration;
+  // No unread items: restore the configured favicon (or leave it unset as before).
+  if(_faviconBadgeCount<=0){
+    _applyFaviconHref(_faviconBaseUrl||"");
+    return;
+  }
+  if(_faviconBaseUrl){
+    _faviconLoadImage(_faviconBaseUrl, function(img){
+      if(generation!==_faviconGeneration) return;
+      var data=_drawFaviconBadge(img, _faviconBadgeCount);
+      _applyFaviconHref(data||_faviconBaseUrl);
+    });
+  }else{
+    var data=_drawFaviconBadge(null, _faviconBadgeCount);
+    _applyFaviconHref(data||"");
+  }
 }
 function setAuth(token,user){
   authToken=token||"";
   currentUser=user||null;
   try{ if(authToken) localStorage.setItem("nq_token",authToken); else localStorage.removeItem("nq_token"); }catch(e){}
+  if(!authToken){ classChatUnreadCount=0; try{ setFaviconBadgeCount(0); setFaviconChatCount(0); setFaviconMessageCount(0); }catch(e){} }
   renderAuth();
   if(currentUser){
     try{ window.dispatchEvent(new CustomEvent("nq:user-ready",{detail:currentUser})); }catch(e){}
@@ -837,7 +935,7 @@ async function loadCatalog(){
   }catch(e){}
   try{
     var c=await rpc("listCourses",{});
-    if(c&&c.courses instanceof Array) COURSES=c.courses;
+    if(c&&c.courses instanceof Array){ COURSES=c.courses; COURSE_CATALOG_LOADED=true; }
   }catch(e){}
   try{
     var pk=await rpc("listPackages",{});
@@ -890,7 +988,7 @@ function applyCourseParam(){
 }
 function renderStatic(){
   var cg=$("courseGrid");
-  if(cg){ cg.innerHTML=""; activeCourses().forEach(function(c){
+  if(cg&&(COURSE_CATALOG_LOADED||!cg.children.length)){ cg.innerHTML=""; activeCourses().forEach(function(c){
     var d=document.createElement("div"); d.className="card course-card";
     var coursePhoto=optimizedCloudinaryImageUrl(c.imageUrl,640,360);
     var courseImage=coursePhoto
@@ -902,7 +1000,7 @@ function renderStatic(){
     d.innerHTML=courseImage+"<div class='course-card-body'><div class='course-meta'>"+courseMeta+"</div><h3>"+esc(c.name)+"</h3><div class='muted'>"+esc(c.desc||"")+"</div><div class='price' style='margin:8px 0'>"+(+c.fee>0?("$"+esc(String(c.fee))+" / month"):"Fee confirmed after registration")+"</div><a class='btn line small' href='"+esc(courseHref)+"'>View Course →</a></div>";
     cg.appendChild(d);
   });
-    if(!cg.children.length) cg.innerHTML="<div class='muted'>Course information is being updated. Please check back soon.</div>";
+    if(!cg.children.length) cg.innerHTML="<div class='muted'>No courses are published yet — book a free trial and we'll suggest where to start.</div>";
   }
   var tg=$("teacherGrid");
   if(tg){ tg.innerHTML=""; activeTeachers().forEach(function(t){
@@ -938,6 +1036,9 @@ function renderStatic(){
     var plans=PACKAGES.filter(function(p){return p.active!==false;}).map(function(p){
       return {n:p.name,p:"$"+p.price,pop:!!p.popular,f:[p.days||"",p.classLen||"",p.subjects||"",p.reports||"",p.support||""]};
     });
+    // At most one plan may carry the "Most popular" badge.
+    var popularAt=plans.findIndex(function(pl){return !!pl.pop;});
+    plans.forEach(function(pl,i){pl.pop=(i===popularAt);});
     if(!plans.length){
       pg.innerHTML="<div class='muted'>Package plans will appear here once they are published.</div>";
     } else {
@@ -1529,9 +1630,9 @@ function setConn(on,txt){
 }
 function ensureSocket(){
   var f=getFactory();
-  if(!f){ setConn(false,"demo mode"); return null; }
+  if(!f){ setConn(false,"realtime unavailable"); return null; }
   if(socket) return socket;
-  try{ socket=f(); }catch(e){ setConn(false,"demo mode"); return null; }
+  try{ socket=f(); }catch(e){ setConn(false,"realtime unavailable"); return null; }
   socket.binaryType="arraybuffer";
   socket.addEventListener("open",function(){
     socketOpen=true; reconnects=0; setConn(true,"live");
@@ -1606,6 +1707,7 @@ window.toggleClassChat=function(){
   else openClassChat();
 };
 function updateClassChatUnread(){
+  try{ setFaviconChatCount(classChatUnreadCount); }catch(e){}
   var badge=$("classChatUnread"),toggle=$("classChatToggle");
   if(!badge) return;
   if(classChatUnreadCount>0){
@@ -1665,10 +1767,10 @@ function onServerMsg(raw){
     /* Existing peers initiate when they receive the new member's presence
      * event. This also works when room members are on different workers. */
   }else if(m.kind==="presence"){
+    /* Presence only drives the roster/tiles. Never write join/leave into chat:
+     * a page refresh would otherwise increment the chat count on every client. */
     if(m.event==="join"){
       if(m.clientId) peerNames[m.clientId]=((m.name||"Peer")+" ("+(m.role||"")+")");
-      toast((m.name||"Peer")+" joined ("+(m.role||"")+")");
-      addChat("System",(m.name||"Peer")+" joined.");
       if(m.clientId&&m.clientId!==myId&&currentRole!=="observer") createOffer(m.clientId);
       /* When a parent joins late, send the teacher’s current Mushaf position. */
       if(m.role==="observer"&&currentRole==="teacher") sendSync({kind:"highlight",surah:readerSurah,ayah:ayahIdx});
@@ -1678,7 +1780,7 @@ function onServerMsg(raw){
       if(m.clientId&&peerRecoveryTimers[m.clientId]){ clearTimeout(peerRecoveryTimers[m.clientId]); delete peerRecoveryTimers[m.clientId]; }
       if(m.clientId) delete pendingIce[m.clientId];
       removeTile(m.clientId); delete peerNames[m.clientId||""];
-      refreshPeerCount(); addChat("System",(m.name||"Peer")+" left.");
+      refreshPeerCount();
     }
   }else if(m.kind==="signal"){
     if(m.to&&m.to!==myId) return;
@@ -2050,7 +2152,7 @@ window.joinClass=async function(){
       }
     },200);
   }else{
-    $("roomStatus").textContent="Demo mode — only your camera. Save + deploy for 2-person video.";
+    $("roomStatus").textContent="Camera preview only — the classroom server is not connected, so other participants are not shown.";
     $("leaveBtn").disabled=false;
   }
   try{ var arr=JSON.parse(localStorage.getItem("nq_rooms")||"[]"); if(arr.indexOf(room)<0){arr.push(room); localStorage.setItem("nq_rooms",JSON.stringify(arr));} }catch(e){}
@@ -2075,6 +2177,15 @@ window.leaveClass=function(){
   $("roomStatus").textContent=(currentUser&&currentUser.role==="parent")?"Not observing. Select a child with a live class.":"Left. Enter Room ID to re-join.";
   refreshPeerCount();
 };
+/* A browser refresh must release this tab's camera and tell the server before
+ * the page is discarded. Without this, the next socket join sees the previous
+ * peer slot and every refresh accumulates an idle camera. */
+var classroomPageExitCleaned=false;
+function cleanupClassroomForPageExit(){
+  if(classroomPageExitCleaned) return;
+  classroomPageExitCleaned=true;
+  try{ window.leaveClass(); }catch(e){}
+}
 function makePeer(peerId){
   if(peers[peerId]) return peers[peerId];
   var configuredIce=window.NQ_ICE_SERVERS;
@@ -2551,7 +2662,7 @@ function renderMgr(){
       if(t.active===false) return "<span class='pill pending'>Hidden</span>";
       if(hasCourses(t)) return "<span class='pill paid'>Active</span>";
       if(t.ownerUid) return "<span class='pill pending'>Waiting list</span>";
-      return "<span class='pill'>Sample</span>";
+      return "<span class='pill'>No login</span>";
     };
     var meta=function(t){ return [t.spec,t.exp,t.lang,t.gender].filter(function(x){return x&&String(x).trim();}).map(function(x){return esc(String(x));}); };
     var card=function(t){
@@ -3721,11 +3832,16 @@ window.switchAuthTab=function(t){
 };
 window.showAccount=function(){ showView("account"); };
 function syncHomeHeaderActions(){
-  var publicSite=document.body.classList.contains("public-site"), loggedIn=!!currentUser;
+  // One header for every page: the action group only changes with auth state.
+  // Logged in  -> My Dashboard + Logout.
+  // Logged out -> Login + Register.
+  // The notification bell and classroom shortcut stay portal-only so the
+  // public header stays clean and matches the server-rendered public pages.
+  var loggedIn=!!currentUser, publicSite=document.body.classList.contains("public-site");
   var actions=$("homeHeaderActions"), welcome=$("accountWelcome"), bell=$("notifBellBtn");
   var classroom=$("openClassroomHeaderBtn");
-  if(actions) actions.classList.toggle("hidden",!(publicSite&&loggedIn));
-  if(welcome) welcome.classList.toggle("hidden",!(loggedIn&&!publicSite));
+  if(actions) actions.classList.toggle("hidden",!loggedIn);
+  if(welcome) welcome.classList.add("hidden");
   if(bell) bell.classList.toggle("hidden",!loggedIn||publicSite);
   if(classroom) classroom.classList.toggle("hidden",!loggedIn||publicSite);
 }
@@ -3833,7 +3949,15 @@ function renderAuth(){
   if($("matToggleBtn")) $("matToggleBtn").classList.toggle("hidden",!(teach||admin));
   if($("payAuth")) $("payAuth").textContent=hasAuth?(admin?"Add monthly salaries; mark paid when transferred.":"Your salary records are below."):"Login to see salary records.";
   if($("payForm")) $("payForm").classList.toggle("hidden",!admin);
-  if(hasAuth){ loadSchedule(); loadQuizzes(); loadHw(); loadMyCerts(); loadFees(); loadInbox(); loadComplaints(); loadMaterials(); loadStudentSelf(); if(isTeacher()){ loadPayrolls(); } if(currentUser&&currentUser.role==="teacher"){ loadTeacherOverview(); } if(isAdmin()){ loadRequests(); loadTodo(); loadTeacherPending(); loadTeacherProfileChanges(); loadStudents(); } fetchNotifs(); refreshHeaderClassroomStatus(); }
+  if(hasAuth){
+    loadSchedule(); loadQuizzes(); loadHw(); loadMyCerts(); loadInbox(); loadComplaints(); loadMaterials(); loadStudentSelf();
+    // Teachers never see student fee data.
+    if(!(currentUser&&currentUser.role==="teacher")) loadFees();
+    if(isTeacher()) loadPayrolls();
+    if(currentUser&&currentUser.role==="teacher") loadTeacherOverview();
+    if(isAdmin()){ loadRequests(); loadTodo(); loadTeacherPending(); loadTeacherProfileChanges(); loadStudents(); }
+    fetchNotifs(); refreshHeaderClassroomStatus();
+  }
   try{ applyClassroomRoleUI(); }catch(e){}
   applyLang();}
 window.openAddChild=function(){
@@ -4096,10 +4220,17 @@ window.loadRequests=async function(){
     }).join(""):"<span class='muted' style='font-size:13px'>No trial bookings.</span>";
   }catch(e){ if(tb) tb.innerHTML=""; }
 };
+function pad2(n){ n=String(n); return n.length<2?"0"+n:n; }
+function localDateTimeMs(value){
+  // Parse datetime-local as the viewer's local wall-clock time.
+  // Avoid new Date("YYYY-MM-DDTHH:MM") which is inconsistently parsed across browsers.
+  var m=String(value||"").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if(!m) return NaN;
+  return new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +(m[6]||0), 0).getTime();
+}
 function trialDefaultWhen(){
   var d=new Date(Date.now()+86400000); d.setHours(16,0,0,0);
-  function p(n){ n=String(n); return n.length<2?"0"+n:n; }
-  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes());
+  return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+"T"+pad2(d.getHours())+":"+pad2(d.getMinutes());
 }
 window.trialPendingBookingId="";
 window.prefillTrialStudent=function(button){
@@ -4134,7 +4265,8 @@ window.decideBookingUI=async function(id,approve){
       payload.studentId=sid.value.trim();
       var w=$("tbt_"+id);
       if(!w||!w.value){ toast("Pick date & time for the trial class first."); if(w) w.focus(); return; }
-      payload.startTs=new Date(w.value).getTime();
+      payload.startTs=localDateTimeMs(w.value);
+      if(!isFinite(payload.startTs)){ toast("Pick a valid date & time for the trial class."); if(w) w.focus(); return; }
       var d=$("tbd_"+id); if(d) payload.durMin=+d.value||30;
       var m=$("tbm_"+id); if(m&&m.value.trim()) payload.teacher=m.value.trim();
     } else if(window.confirm && !confirm("Reject this trial request?")) return;
@@ -4475,7 +4607,7 @@ var UR={
 "Courses":"کورسز","How it works":"طریقہ کار","Free Trial Class":"مفت ٹرائل کلاس",
 "Our Teachers":"ہمارے اساتذہ","Monthly Fee Plans":"ماہانہ فیس پلان","FAQs":"اکثر پوچھے گئے سوالات",
 "Verify Certificate":"سند کی تصدیق","Verify":"تصدیق کریں","✦ Daily Dua":"✦ روزانہ دعا",
-"Parent Registration & Payment":"والدین کی رجسٹریشن و ادائیگی","Payment (demo checkout)":"ادائیگی (ڈیمو)",
+"Parent Registration & Payment":"والدین کی رجسٹریشن و ادائیگی","Payment (test checkout)":"ادائیگی (ٹیسٹ)",
 "Pay & Register":"ادائیگی و رجسٹر کریں","Live Video Classroom":"لائیو ویڈیو کلاس روم",
 "Join Class":"کلاس میں شامل ہوں","Leave":"چھوڑیں","Class Chat":"کلاس چیٹ","Class checklist":"کلاس چیک لسٹ",
 "Mushaf Reader":"مصحف ریڈر","Whiteboard":"وائٹ بورڈ","Lesson / Progress":"سبق / پیش رفت",
@@ -4616,16 +4748,24 @@ async function fetchNotifs(){
   if(!authToken){
     if(badge) badge.classList.add("hidden");
     notifAll=[]; renderNotifList();
+    try{ setFaviconBadgeCount(0); }catch(e){}
     return;
   }
   try{
     var r=await rpc("listNotifications",authPayload({}));
     notifAll=r.notifications||[];
+    // Teachers never see student-fee notices (including legacy records with amounts).
     var unread=+r.unread||0;
+    if(currentUser&&currentUser.role==="teacher"){
+      var feeKinds={fee:1,fee_wait:1,fee_voucher:1,lesson_paid:1,access_restored:1,access_terminated:1};
+      notifAll=notifAll.filter(function(n){ return !feeKinds[String(n.kind||"")]; });
+      unread=notifAll.filter(function(n){ return !n.read; }).length;
+    }
     if(badge){
       if(unread>0){ badge.textContent=String(Math.min(99,unread)); badge.classList.remove("hidden"); }
       else badge.classList.add("hidden");
     }
+    try{ setFaviconBadgeCount(unread); }catch(e){}
     renderNotifList();
   }catch(e){}
 }
@@ -4639,7 +4779,11 @@ window.handleNotifClick=function(id){
   if(kind==="approval"||kind==="admission") dest={view:role==="admin"?"admin":role==="teacher"?"teacher":role==="student"?"student":"parent",tab:"home"};
   else if(kind==="lesson") dest={view:role==="admin"?"admin":role==="teacher"?"teacher":role==="student"?"student":"parent",tab:"classes"};
   else if(kind==="progress") dest={view:role==="parent"?"parent":role==="student"?"student":role==="teacher"?"teacher":"admin",tab:role==="parent"?"children":role==="student"?"home":role==="teacher"?"students":"students"};
-  else if(kind==="fee"||kind==="lesson_paid") dest={view:role==="admin"?"admin":role==="teacher"?"teacher":role==="student"?"student":"parent",tab:role==="admin"?"finance":"fees"};
+  else if(kind==="fee"||kind==="lesson_paid"){
+    // Teachers never see student fee amounts; a paid notice only confirms access is active.
+    if(role==="teacher") dest={view:"teacher",tab:"home"};
+    else dest={view:role==="admin"?"admin":role==="student"?"student":"parent",tab:role==="admin"?"finance":"fees"};
+  }
   else if(kind==="complaint") dest={view:role==="admin"?"admin":role==="teacher"?"teacher":role==="student"?"student":"parent",tab:"feedback"};
   else if(kind==="certificate") dest={view:role==="admin"?"admin":role==="student"?"student":"parent",tab:role==="admin"?"certificates":"certs"};
   closeTopMenus();
@@ -4684,7 +4828,7 @@ window.nqClearRefreshGuard=function(ids){ nqSnapshot(ids); };
    Only lightweight notification and class-start status timers remain. */
 function startNotifPoll(){
   if(notifTimer) return;
-  notifTimer=setInterval(function(){ if(authToken&&!document.hidden){ fetchNotifs(); refreshHeaderClassroomStatus(); if(currentUser&&currentUser.role==="parent"&&currentParentTab==="classes") loadSchedule(); } },20000);
+  notifTimer=setInterval(function(){ if(authToken&&!document.hidden){ fetchNotifs(); refreshHeaderClassroomStatus(); if(currentUser) refreshThreads(true); if(currentUser&&currentUser.role==="parent"&&currentParentTab==="classes") loadSchedule(); } },20000);
   setInterval(function(){ if(!document.hidden) updateStartClassButtons(); },30000);
   refreshHeaderClassroomStatus();
 }
@@ -4775,6 +4919,11 @@ function avClosed(x){
 function avCustomPrice(x){
   var snap=x&&x.packageSnapshot;
   return +((snap&&snap.price)||((+x.durationMin>=60)?80:50));
+}
+function avPriceSuffix(x){
+  // Teachers must not see what a student paid or owes, including package snapshots.
+  if(currentUser&&currentUser.role==="teacher") return "";
+  return x&&x.packageMode==="custom"?(" • $"+avCustomPrice(x)):"";
 }
 function avClassTable(x, opts){
   opts=opts||{};
@@ -4989,7 +5138,7 @@ function avFamilyCard(x){
   var canCancelRequest=editable&&!cancelled&&!finalized&&
     (x.status==="open"||x.status==="ready"||x.status==="awaiting_student_slot"||x.status==="awaiting_student_approval");
   return "<div style='border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0;font-size:13px'>"+
-    "<b>"+esc(x.course)+"</b> <span class='pill "+status+"'>"+esc(String(x.status||"").replace(/_/g," ").toUpperCase())+"</span> <span class='muted'>"+esc(x.studentId)+" • "+(+x.durationMin||30)+" min"+(x.packageMode==="custom"?" • $"+avCustomPrice(x):"")+"</span>"+teacher+
+    "<b>"+esc(x.course)+"</b> <span class='pill "+status+"'>"+esc(String(x.status||"").replace(/_/g," ").toUpperCase())+"</span> <span class='muted'>"+esc(x.studentId)+" • "+(+x.durationMin||30)+" min"+avPriceSuffix(x)+"</span>"+teacher+
     (x.note?"<br><span class='muted'>Note: "+esc(x.note)+"</span>":"")+
     (showTable?avClassTable(x,{})+"<div style='margin-top:6px'>"+slotHtml+"</div>":"<div style='margin-top:6px'>"+slotHtml+"</div>")+
     (finalized?"<span class='muted'>Class: "+esc(x.lessonId)+" — see Upcoming in Classes.</span>":"")+
@@ -5023,7 +5172,7 @@ function avTeacherCard(x){
   var selectedCount=slotsArr.filter(function(s){return !!s.myInterest;}).length;
   return "<div style='border:1px solid #dbe7d8;border-radius:12px;padding:12px;margin:8px 0;font-size:13px;background:#fbfefb'>"+
     "<div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><b>"+esc(x.studentName)+"</b><span class='pill "+(selectedCount?"paid":"pending")+"'>"+(selectedCount?selectedCount+" slot(s) selected":"Action needed")+"</span></div>"+
-    "<div class='muted' style='margin-top:2px'>"+esc(x.studentId)+" • "+esc(x.course)+" • "+(+x.durationMin||30)+" min"+(x.packageMode==="custom"?" • $"+avCustomPrice(x):"")+"</div>"+
+    "<div class='muted' style='margin-top:2px'>"+esc(x.studentId)+" • "+esc(x.course)+" • "+(+x.durationMin||30)+" min"+avPriceSuffix(x)+"</div>"+
     (x.note?"<div class='muted' style='margin-top:4px'>Note: "+esc(x.note)+"</div>":"")+
     avClassTable(x,{})+
     "<div style='margin-top:8px;padding:10px;border-radius:10px;background:#fff;border:1px solid var(--line)'><b>Student availability - select timeslot(s) you can teach</b><div class='muted' style='font-size:12px;margin-top:2px'>Check one or more timeslots, then save. Admin will see your selected slots.</div><div style='margin-top:6px'>"+slots+"</div></div>"+
@@ -5069,7 +5218,7 @@ function avAdminCard(x){
   var cr=avNum(x.id);
   var cancelled=x.status==="cancelled";
   var finalized=avFinalized(x);
-  var head="<b>"+esc(x.studentName)+"</b> <span class='muted'>"+esc(x.studentId)+" • "+esc(x.course)+" • "+(+x.durationMin||30)+" min • "+esc(String(x.status||"").replace(/_/g," "))+(x.packageMode==="custom"?" • $"+avCustomPrice(x):"")+"</span>"+
+  var head="<b>"+esc(x.studentName)+"</b> <span class='muted'>"+esc(x.studentId)+" • "+esc(x.course)+" • "+(+x.durationMin||30)+" min • "+esc(String(x.status||"").replace(/_/g," "))+avPriceSuffix(x)+"</span>"+
     (x.note?"<br><span class='muted'>Note: "+esc(x.note)+"</span>":"");
   if(cancelled){
     return "<div style='border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0;font-size:13px'>"+head+
@@ -5324,7 +5473,9 @@ window.createLesson=async function(){
     var teacherPick=(type==="group"?($("scTeacherG")||{}).value:($("scTeacher")||{}).value)||"";
     teacherPick=(teacherPick||"").trim()||undefined;
     var seatsEl=$("scSeats"), titleEl=$("scTitle");
-    var r=await rpc("scheduleLesson",authPayload({type:type,teacher:teacherPick,studentId:type==="individual"?$("scStudent").value:"",course:$("scCourse").value,title:type==="group"?(titleEl?titleEl.value.trim():""):"",seats:type==="group"?(seatsEl?+seatsEl.value:5):2,startTs:new Date(when).getTime(),durMin:+$("scDur").value||30,room:$("scRoom").value.trim()}));
+    var startTs=localDateTimeMs(when);
+    if(!isFinite(startTs)){ if(m) m.textContent="Pick a valid date & time."; return; }
+    var r=await rpc("scheduleLesson",authPayload({type:type,teacher:teacherPick,studentId:type==="individual"?$("scStudent").value:"",course:$("scCourse").value,title:type==="group"?(titleEl?titleEl.value.trim():""):"",seats:type==="group"?(seatsEl?+seatsEl.value:5):2,startTs:startTs,durMin:+$("scDur").value||30,room:$("scRoom").value.trim()}));
     m.textContent="✓ Scheduled. Room: "+r.lesson.room;
     loadSchedule(); toast(type==="group"?"Group class scheduled.":"Class scheduled.");
   }catch(e){ m.textContent=friendlyErr(e); }
@@ -5335,9 +5486,11 @@ window.requestLessonUI=async function(){
   var when=$("scWhen").value;
   if(!when){ m.textContent="Pick date & time."; return; }
   if(!($("scStudent")&&$("scStudent").value)&&!(await myRegList()).length){ m.textContent="Select a student first."; return; }  try{
-    var r=await rpc("requestLesson",authPayload({studentId:$("scStudent").value,course:$("scCourse").value,startTs:new Date(when).getTime(),durMin:+$("scDur").value||30}));
+    var startTs=localDateTimeMs(when);
+    if(!isFinite(startTs)){ if(m) m.textContent="Pick a valid date & time."; return; }
+    var r=await rpc("requestLesson",authPayload({studentId:$("scStudent").value,course:$("scCourse").value,startTs:startTs,durMin:+$("scDur").value||30}));
     var L=r.lesson;
-    m.textContent=L.teacher?("✓ Booked: "+L.course+" with "+L.teacher+" at "+new Date(L.startTs).toLocaleString()+". Room: "+L.room):"✓ Request sent ("+L.id+"). No teacher free for that slot — staff will assign one.";
+    m.textContent=L.teacher?("✓ Booked: "+L.course+" with "+L.teacher+" at "+fmtWhen(L.startTs)+". Room: "+L.room):"✓ Request sent ("+L.id+"). No teacher free for that slot — staff will assign one.";
     loadSchedule(); toast(L.teacher?"Individual class booked.":"Request sent — staff will assign a teacher.");
   }catch(e){ m.textContent=friendlyErr(e); }
 };
@@ -5873,6 +6026,8 @@ window.gradeHwUI=async function(id){
 /* ---------- fees ---------- */
 function courseFeeByName(n){ if(!n) return null; for(var i=0;i<COURSES.length;i++){ if(COURSES[i].name===n) return COURSES[i].fee; } return null; }
 function invoiceLine(v,teach){
+  // Defense in depth: teachers never receive student fee amounts or voucher refs.
+  if(currentUser&&currentUser.role==="teacher"&&!(currentUser.role==="admin"||currentUser.is_staff)) return "";
   var over=v.status!=="paid"&&v.dueTs<Date.now();
   var pending=v.status==="pending_cash";
   var label=v.status==="paid"?"PAID":(pending?"CASH REQUESTED":v.status.toUpperCase());
@@ -6163,18 +6318,20 @@ window.loadInbox=async function(){
     else if($("msgBox")) $("msgBox").innerHTML="<div class='muted'>No contacts yet — the admin links your contacts after setup.</div>";
   }catch(e){ if($("inboxMsg")) $("inboxMsg").textContent=friendlyErr(e); }
 };
-async function refreshThreads(){
+async function refreshThreads(badgeOnly){
   if(!currentUser) return 0;
   try{
     var th=await rpc("listThreads",authPayload({}));
     var total=0, box=$("threadList");
     th.threads.forEach(function(t){ total+=t.unread|0; });
+    try{ setFaviconMessageCount(total); }catch(e){}
     var badge=$("inboxUnread"), fabBadge=$("chatFabBadge");
     [badge,fabBadge].forEach(function(b){
       if(!b) return;
       if(total>0){ b.textContent=String(Math.min(99,total)); b.classList.remove("hidden"); }
       else b.classList.add("hidden");
     });
+    if(badgeOnly) return total;
     if(box){
       box.innerHTML=th.threads.length?th.threads.map(function(t){
         return "<button class='btn line small' style='margin:0 6px 6px 0' onclick=\"openThread('"+t.withUid+"')\">"+esc(t.withName||"User")+(t.unread?" ("+t.unread+")":"")+"<br><span class='muted' style='font-weight:400'>"+esc(String(t.lastText||"").slice(0,40))+"</span></button>";
@@ -6544,8 +6701,10 @@ window.viewStudent=async function(sid){
     var x=null; for(var i=0;i<lastStudentRegs.length;i++){ if(lastStudentRegs[i].id===sid){ x=lastStudentRegs[i]; break; } }
     var pro=await rpc("getProgress",{studentId:sid});
     var att={attempts:[]}, inv={invoices:[]}, les={lessons:[]};
+    var teacherViewer=!!(currentUser&&currentUser.role==="teacher");
     try{ att=await rpc("myAttempts",authPayload({studentId:sid})); }catch(e){}
-    try{ inv=await rpc("listInvoices",authPayload({})); }catch(e){}
+    // Teachers must not see student fee/invoice data at all.
+    if(!teacherViewer){ try{ inv=await rpc("listInvoices",authPayload({})); }catch(e){} }
     try{ les=await rpc("listLessons",authPayload({from:Date.now()-90*86400000,to:Date.now()+90*86400000})); }catch(e){}
     var p=pro.progress||{};
     var myInv=(inv.invoices||[]).filter(function(v){return v.studentId===sid;});
@@ -6564,7 +6723,8 @@ window.viewStudent=async function(sid){
       "<div style='font-size:13px;margin:6px 0'><b>Progress:</b> Sabaq "+esc(p.sabaq||"—")+" • Sabqi "+esc(p.sabqi||"—")+" • Manzil "+esc(p.manzil||"—")+(p.note?" • note: "+esc(p.note):"")+"<br>"+
       "<b>Attendance:</b> "+attN+"/"+myLes.length+" recent classes joined<br>"+
       "<b>Quizzes:</b> "+atts.length+(atts.length?" (latest: "+atts[atts.length-1].score+"/"+atts[atts.length-1].total+")":"")+"<br>"+
-      "<b>Fees:</b> "+myInv.length+" invoices, "+due+" unpaid</div>"+
+      (teacherViewer?"":"<b>Fees:</b> "+myInv.length+" invoices, "+due+" unpaid</div>")+
+      (teacherViewer?"</div>":"")+
       "<h4 style='margin:8px 0 4px'>Update progress</h4>"+
       "<div class='row2'><div><label class='f'>Sabaq</label><input id='sdSabaq' value='"+esc(p.sabaq||"")+"'></div><div><label class='f'>Sabqi</label><input id='sdSabqi' value='"+esc(p.sabqi||"")+"'></div></div>"+
       "<div class='row2'><div><label class='f'>Manzil</label><input id='sdManzil' value='"+esc(p.manzil||"")+"'></div><div><label class='f'>Attendance (total)</label><input id='sdAtt' type='number' value='"+esc(String(p.attendance||0))+"'></div></div>"+
@@ -6603,7 +6763,10 @@ function stStatusMeta(status){
 }
 function fmtWhen(ts){
   if(!ts) return "—";
-  try{ var d=new Date(+ts); if(isNaN(d.getTime())) return "—"; return d.toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}); }catch(e){ return "—"; }
+  try{
+    var d=new Date(+ts); if(isNaN(d.getTime())) return "—";
+    return d.toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"});
+  }catch(e){ return "—"; }
 }
 function fmtMoney(n){ var v=Number(n||0); return "$"+(isFinite(v)?(Math.round(v*100)/100).toString():"0"); }
 window.loadStudentSelf=async function(){
@@ -6816,6 +6979,11 @@ function boot(){
     b.onclick=function(){ showView(b.getAttribute("data-view")); };
   });
     var ci=$("chatInput"); if(ci) ci.addEventListener("keydown",function(e){ if(e.key==="Enter") sendChat(); });
+  try{
+    window.addEventListener("beforeunload",cleanupClassroomForPageExit);
+    window.addEventListener("pagehide",cleanupClassroomForPageExit);
+    window.addEventListener("pageshow",function(e){ if(e.persisted) classroomPageExitCleaned=false; });
+  }catch(e){}
   var mi=$("msgInput"); if(mi) mi.addEventListener("keydown",function(e){ if(e.key==="Enter") sendMsgUI(); });
   var ic=$("inContact"); if(ic) ic.onchange=function(){ openThread(ic.value); };
   var st=$("showTrans"); if(st) st.onchange=function(){ renderQuran(); };
