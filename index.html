@@ -1378,13 +1378,39 @@
       <button class="chat-min" onclick="minimizeChatDock()" aria-label="Minimize messages">−</button>
     </div>
     <div class="chat-drawer-body">
-      <div id="inboxAuth" class="muted" style="font-size:13px">Login to message teachers / parents.</div>
-      <div id="inboxBox" class="hidden">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><select id="inContact" style="flex:1;min-width:180px"></select></div>
-        <div id="threadList" style="margin-bottom:8px"></div>
-        <div class="chatbox" id="msgBox" style="height:240px"><div class="muted">Select a contact above to read messages.</div></div>
-        <div style="display:flex;gap:8px;margin-top:8px"><input id="msgInput" placeholder="Write message... (Enter to send)"><button class="btn green" onclick="sendMsgUI()">Send</button></div>
-        <div id="inboxMsg" class="muted" style="margin-top:6px"></div>
+      <div id="inboxAuth" class="inbox-state inbox-state-auth">
+        <div class="inbox-state-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <b>Messages</b>
+        <p id="inboxAuthText" class="muted">Log in to message your academy contacts.</p>
+      </div>
+      <div id="inboxBox" class="inbox-app hidden">
+        <div class="inbox-contact-row">
+          <label class="inbox-label" for="inContact">Contact</label>
+          <select id="inContact" class="inbox-contact-select" onchange="openThread(this.value)"></select>
+        </div>
+        <div id="threadList" class="inbox-thread-list" aria-label="Conversations"></div>
+        <div class="inbox-convo">
+          <div id="msgThreadHead" class="inbox-thread-head">
+            <div class="inbox-thread-head-main">
+              <b id="msgThreadName">Select a conversation</b>
+              <span id="msgThreadMeta" class="muted">Choose a contact to start messaging.</span>
+            </div>
+            <span id="msgThreadRole" class="inbox-role-pill hidden"></span>
+          </div>
+          <div class="chatbox inbox-msgs" id="msgBox" aria-live="polite">
+            <div class="inbox-empty">
+              <b>No conversation selected</b>
+              <span class="muted">Pick a contact to view messages.</span>
+            </div>
+          </div>
+          <div class="inbox-compose">
+            <input id="msgInput" class="inbox-compose-input" placeholder="Write a message..." aria-label="Write a message" autocomplete="off">
+            <button id="msgSendBtn" class="btn green inbox-send-btn" type="button" onclick="sendMsgUI()">Send</button>
+          </div>
+          <div id="inboxMsg" class="inbox-status muted" role="status" aria-live="polite"></div>
+        </div>
       </div>
     </div>
   </aside>

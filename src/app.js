@@ -3939,8 +3939,18 @@ function renderAuth(){
   if($("hwAuth")) $("hwAuth").textContent=hasAuth?(teach?"Assign homework, review submitted work, grade it.":admin?"Review homework and teacher feedback.":currentUser.role==="parent"?"View each child's homework status and teacher remarks.":"Your homework is below. Submit completed work here."):"Login to see homework.";
   if($("certAuth")) $("certAuth").textContent=admin?"Manage finalized course results and issue certificates here. Verify any code from Home.":hasAuth?(teach?"Submit a completed course result and issue its certificate. Verify any code on Home.":currentUser.role==="parent"?"View your children's finalized course results and open issued certificates to print or save as PDF. Parents cannot publish results.":"Your finalized course results appear here. Open an issued certificate to print or save it as PDF."):"Login to see course results.";  if($("feeAuth")) $("feeAuth").textContent=admin?"Review fee invoices and record manual payments here. Use New Fee here to charge a group.":hasAuth?"Your fee invoices and receipts are below.":"Login to see fee invoices.";
   if($("adminNewFeeBtn")) $("adminNewFeeBtn").classList.toggle("hidden",!admin);
-  if($("inboxAuth")) $("inboxAuth").textContent=hasAuth?"Private messages with your academy contacts.":"Login to send and receive messages.";
+  var authText=$("inboxAuthText");
+  if(authText) authText.textContent=hasAuth?"Message your linked teachers, students, parents, or admin.":"Log in to message your academy contacts.";
+  if($("inboxAuth")) $("inboxAuth").classList.toggle("hidden",!!hasAuth);
   if($("inboxBox")) $("inboxBox").classList.toggle("hidden",!hasAuth);
+  if(!hasAuth){
+    inboxOther="";
+    var msgBox=$("msgBox");
+    if(msgBox) msgBox.innerHTML="<div class='inbox-empty'><b>Messages unavailable</b><span class='muted'>Log in to view and send messages.</span></div>";
+    var threadList=$("threadList"); if(threadList) threadList.innerHTML="";
+    setInboxStatus("");
+    setThreadHead(null);
+  }
   if($("compAuth")) $("compAuth").textContent=!hasAuth?"Login to send feedback.":(isAdmin()?"Messages from families — reply or resolve below.":"Send feedback — the academy office reads everything and replies below.");
   if($("compForm")) $("compForm").classList.toggle("hidden",!(hasAuth&&currentUser&&currentUser.role==="teacher"));
   if($("compModalBtns")) $("compModalBtns").classList.toggle("hidden",!(currentUser&&(currentUser.role==="parent"||currentUser.role==="student")));
@@ -6279,6 +6289,118 @@ window.delInvoiceUI=async function(id){
 
 /* ---------- inbox (parent <-> teacher) ---------- */
 var inboxOther="";
+var inboxContacts=[];
+var inboxThreads=[];
+var inboxMsgCache={};
+
+function setInboxStatus(text, isError){
+  var el=$("inboxMsg");
+  if(!el) return;
+  el.textContent=text||"";
+  el.classList.toggle("error",!!isError);
+}
+function inboxRoleLabel(role){
+  var r=String(role||"contact").trim();
+  return r?r.charAt(0).toUpperCase()+r.slice(1):"Contact";
+}
+function inboxContactById(uid){
+  var id=String(uid||"");
+  for(var i=0;i<inboxContacts.length;i++){ if(String(inboxContacts[i].id)===id) return inboxContacts[i]; }
+  return null;
+}
+function inboxThreadById(uid){
+  var id=String(uid||"");
+  for(var i=0;i<inboxThreads.length;i++){ if(String(inboxThreads[i].withUid||inboxThreads[i].id)===id) return inboxThreads[i]; }
+  return null;
+}
+function setThreadHead(info){
+  var name=$("msgThreadName"), meta=$("msgThreadMeta"), role=$("msgThreadRole");
+  var contact=info||inboxContactById(inboxOther)||inboxThreadById(inboxOther);
+  if(name) name.textContent=contact?(contact.name||contact.withName||"Conversation"):"Select a conversation";
+  if(meta) meta.textContent=contact?("Private messages with "+(contact.name||contact.withName||"this contact")+"."):(inboxContacts.length?"Choose a contact to start messaging.":"No contacts are linked to this account yet.");
+  if(role){
+    var r=contact&&(contact.role||contact.withRole);
+    role.textContent=r?inboxRoleLabel(r):"";
+    role.classList.toggle("hidden",!r);
+  }
+}
+function inboxEmptyHtml(title, text){
+  return "<div class='inbox-empty'><b>"+esc(title)+"</b><span class='muted'>"+esc(text)+"</span></div>";
+}
+function renderInboxThreads(){
+  var box=$("threadList");
+  if(!box) return;
+  if(!inboxThreads.length){
+    box.innerHTML="";
+    return;
+  }
+  box.innerHTML=inboxThreads.map(function(t){
+    var id=String(t.withUid||t.id||"");
+    var active=id&&id===String(inboxOther||"");
+    var unread=+t.unread||0;
+    var preview=String(t.lastText||"No messages yet").replace(/\s+/g," ").trim();
+    return "<button type='button' class='inbox-thread"+(active?" active":"")+"' onclick=\"openThread('"+esc(id)+"')\" aria-pressed='"+(active?"true":"false")+"'>"
+      +"<div class='inbox-thread-top'><span class='inbox-thread-name'>"+esc(t.withName||"User")+"</span>"+(unread?"<span class='inbox-thread-unread'>"+esc(String(Math.min(99,unread)))+"</span>":"")+"</div>"
+      +"<div class='inbox-thread-meta'>"+esc(inboxRoleLabel(t.withRole||"contact"))+"</div>"
+      +"<span class='inbox-thread-preview'>"+esc(preview.slice(0,52))+"</span>"
+      +"</button>";
+  }).join("");
+}
+function renderInboxMessages(items){
+  var box=$("msgBox");
+  if(!box) return;
+  var list=Array.isArray(items)?items:[];
+  if(!list.length){
+    var contact=inboxContactById(inboxOther)||inboxThreadById(inboxOther);
+    box.innerHTML=inboxEmptyHtml("No messages yet", contact?("Say Assalamu alaikum to "+(contact.name||contact.withName||"this contact")+"."):"Select a contact to start a conversation.");
+    box.setAttribute("data-last","");
+    return;
+  }
+  box.innerHTML=list.map(function(m){
+    var mine=String(m.from||"")==String((currentUser&&currentUser.id)||"");
+    var who=mine?"You":(m.fromName||((inboxContactById(inboxOther)||{}).name)||"Contact");
+    var ts=m.ts?fmtWhen(m.ts):"";
+    return "<div class='msg-row "+(mine?"mine":"theirs")+"'>"
+      +"<div class='msg-bubble'>"
+      +"<span class='msg-author'>"+esc(who)+"</span>"
+      +"<div class='msg-text'>"+esc(m.text||"")+"</div>"
+      +(ts?"<span class='msg-time'>"+esc(ts)+"</span>":"")
+      +"</div></div>";
+  }).join("");
+  box.scrollTop=box.scrollHeight;
+  var last=list[list.length-1];
+  box.setAttribute("data-last",String((last&&(last.id||last.ts))||""));
+}
+function syncInboxContactSelect(){
+  var sel=$("inContact");
+  if(!sel) return;
+  var pv=String(sel.value||inboxOther||"");
+  sel.innerHTML="";
+  if(!inboxContacts.length){
+    var empty=document.createElement("option");
+    empty.value="";
+    empty.textContent="No contacts available";
+    sel.appendChild(empty);
+    sel.disabled=true;
+    inboxOther="";
+    return;
+  }
+  sel.disabled=false;
+  var placeholder=document.createElement("option");
+  placeholder.value="";
+  placeholder.textContent="Select a contact...";
+  sel.appendChild(placeholder);
+  inboxContacts.forEach(function(u){
+    var o=document.createElement("option");
+    o.value=String(u.id||"");
+    o.textContent=(u.name||"Contact")+" ("+inboxRoleLabel(u.role)+")";
+    sel.appendChild(o);
+  });
+  var hasPv=pv&&inboxContacts.some(function(u){ return String(u.id)===pv; });
+  var next=hasPv?pv:(inboxOther&&inboxContacts.some(function(u){ return String(u.id)===String(inboxOther); })?String(inboxOther):String(inboxContacts[0].id||""));
+  sel.value=next;
+  inboxOther=String(sel.value||next||"");
+}
 function minimizeChatDock(){
   var drawer=$("chatDrawer"), fab=$("chatFab");
   if(drawer) drawer.classList.add("hidden");
@@ -6303,28 +6425,29 @@ window.toggleChatDock=function(){
 };
 window.loadInbox=async function(){
   if(!currentUser) return;
+  setInboxStatus("");
   try{
     var c=await rpc("listContacts",authPayload({}));
-    var sel=$("inContact");
-    if(sel){
-      var pv=sel.value||inboxOther;
-      sel.innerHTML=c.contacts.length?"":"<option value=''>— no contacts yet —</option>";
-      c.contacts.forEach(function(u){ var o=document.createElement("option"); o.value=u.id; o.textContent=u.name+" ("+u.role+")"; sel.appendChild(o); });
-      if(pv) sel.value=pv;
-      if(!sel.value&&c.contacts.length) sel.value=c.contacts[0].id;
-      inboxOther=sel.value||"";
-    }
+    inboxContacts=Array.isArray(c.contacts)?c.contacts:[];
+    syncInboxContactSelect();
     await refreshThreads();
-    if(inboxOther) await openThread(inboxOther,true);
-    else if($("msgBox")) $("msgBox").innerHTML="<div class='muted'>No contacts yet — the admin links your contacts after setup.</div>";
-  }catch(e){ if($("inboxMsg")) $("inboxMsg").textContent=friendlyErr(e); }
+    if(inboxOther){
+      await openThread(inboxOther,true);
+    }else{
+      setThreadHead(null);
+      renderInboxMessages([]);
+      var box=$("msgBox");
+      if(box) box.innerHTML=inboxContacts.length?inboxEmptyHtml("Select a conversation","Choose a contact to view messages."):inboxEmptyHtml("No contacts available","Your messages will appear here when an admin links your account with a teacher, student, or parent.");
+    }
+  }catch(e){ setInboxStatus(friendlyErr(e), true); }
 };
 async function refreshThreads(badgeOnly){
   if(!currentUser) return 0;
   try{
     var th=await rpc("listThreads",authPayload({}));
-    var total=0, box=$("threadList");
-    th.threads.forEach(function(t){ total+=t.unread|0; });
+    inboxThreads=Array.isArray(th.threads)?th.threads:[];
+    var total=0;
+    inboxThreads.forEach(function(t){ total+=+t.unread||0; });
     try{ setFaviconMessageCount(total); }catch(e){}
     var badge=$("inboxUnread"), fabBadge=$("chatFabBadge");
     [badge,fabBadge].forEach(function(b){
@@ -6332,63 +6455,80 @@ async function refreshThreads(badgeOnly){
       if(total>0){ b.textContent=String(Math.min(99,total)); b.classList.remove("hidden"); }
       else b.classList.add("hidden");
     });
-    if(badgeOnly) return total;
-    if(box){
-      box.innerHTML=th.threads.length?th.threads.map(function(t){
-        return "<button class='btn line small' style='margin:0 6px 6px 0' onclick=\"openThread('"+t.withUid+"')\">"+esc(t.withName||"User")+(t.unread?" ("+t.unread+")":"")+"<br><span class='muted' style='font-weight:400'>"+esc(String(t.lastText||"").slice(0,40))+"</span></button>";
-      }).join(""):"<span class='muted'>No conversations yet. Pick someone above and say Assalamu alaikum!</span>";
+    if(!badgeOnly){
+      renderInboxThreads();
+      setThreadHead(null);
     }
     return total;
   }catch(e){ return 0; }
 }
 window.openThread=async function(uid,quiet){
-  inboxOther=uid;
-  var sel=$("inContact"); if(sel) sel.value=uid;
+  inboxOther=String(uid||"");
+  var sel=$("inContact"); if(sel) sel.value=inboxOther;
+  setThreadHead(null);
+  renderInboxThreads();
   var box=$("msgBox");
-  if(!quiet&&box) box.innerHTML="<span class='spin'></span> Loading...";
+  if(!inboxOther){
+    if(box) box.innerHTML=inboxEmptyHtml("Select a conversation","Choose a contact to view messages.");
+    return;
+  }
+  var cached=inboxMsgCache[inboxOther];
+  if(cached&&cached.length) renderInboxMessages(cached);
+  else if(!quiet&&box) box.innerHTML="<div class='inbox-empty'><span class='spin'></span><span class='muted' style='display:block;margin-top:8px'>Loading messages...</span></div>";
   try{
-    var r=await rpc("listMessages",authPayload({withUid:uid}));
-    if(box){
-      box.innerHTML=r.messages.length?r.messages.map(function(m){
-        var mine=m.from===(currentUser&&currentUser.id);
-        return "<div class='chatmsg' style='text-align:"+(mine?"right":"left")+"'><span style='display:inline-block;background:"+(mine?"#e7f6ee":"#fff")+";border:1px solid var(--line);border-radius:10px;padding:6px 10px;max-width:90%'><b>"+esc(mine?"You":m.fromName)+":</b> "+esc(m.text)+"<br><span class='muted' style='font-size:11px'>"+new Date(m.ts).toLocaleString()+"</span></span></div>";
-      }).join(""):"<div class='muted'>No messages yet — say Assalamu alaikum!</div>";
-      box.scrollTop=box.scrollHeight;
-    }
+    var r=await rpc("listMessages",authPayload({withUid:inboxOther}));
+    var list=Array.isArray(r.messages)?r.messages:[];
+    inboxMsgCache[inboxOther]=list;
+    renderInboxMessages(list);
+    if(!quiet) setInboxStatus("");
     refreshThreads();
-  }catch(e){ if(!quiet) toast(friendlyErr(e)); }
+  }catch(e){
+    if(!quiet) setInboxStatus(friendlyErr(e), true);
+  }
 };
 window.sendMsgUI=async function(){
   var inp=$("msgInput"); if(!inp) return;
   var t=inp.value.trim();
   var sel=$("inContact");
-  var to=inboxOther||(sel?sel.value:"");
-  if(!to){ toast("Pick someone to message first."); return; }
+  var to=String(inboxOther||(sel?sel.value:"")||"");
+  if(!to){ setInboxStatus("Pick a contact before sending a message.", true); if(sel) sel.focus(); return; }
   if(!t) return;
+  var btn=$("msgSendBtn");
   inp.value="";
+  if(btn) btn.disabled=true;
+  setInboxStatus("Sending...");
   try{
     await rpc("sendMessage",authPayload({to:to,text:t}));
     await openThread(to,true);
-    if($("inboxMsg")) $("inboxMsg").textContent="";
-  }catch(e){ inp.value=t; if($("inboxMsg")) $("inboxMsg").textContent=friendlyErr(e); }
+    setInboxStatus("");
+    inp.focus();
+  }catch(e){
+    inp.value=t;
+    setInboxStatus(friendlyErr(e), true);
+  }finally{
+    if(btn) btn.disabled=false;
+  }
 };
 async function pollInbox(){
   if(!authToken||!currentUser) return;
   if(!$("inboxBox")||$("inboxBox").classList.contains("hidden")) return;
   try{
     var th=await rpc("listThreads",authPayload({}));
-    var total=0; th.threads.forEach(function(t){ total+=t.unread|0; });
-    var badge=$("inboxUnread");
-    if(badge){ if(total>0){ badge.textContent=total; badge.classList.remove("hidden"); } else badge.classList.add("hidden"); }
+    var threads=Array.isArray(th.threads)?th.threads:[];
+    inboxThreads=threads;
+    var total=0; threads.forEach(function(t){ total+=+t.unread||0; });
+    var badge=$("inboxUnread"), fabBadge=$("chatFabBadge");
+    [badge,fabBadge].forEach(function(b){ if(!b) return; if(total>0){ b.textContent=String(Math.min(99,total)); b.classList.remove("hidden"); } else b.classList.add("hidden"); });
+    renderInboxThreads();
     if(inboxOther){
       var r=await rpc("listMessages",authPayload({withUid:inboxOther}));
+      var list=Array.isArray(r.messages)?r.messages:[];
+      var last=list[list.length-1];
+      var lastId=last?String(last.id||last.ts||""):"";
       var box=$("msgBox");
-      if(box&&r.messages.length){
-        var last=r.messages[r.messages.length-1];
-        if(box.getAttribute("data-last")!==last.id){
-          box.setAttribute("data-last",last.id);
-          await openThread(inboxOther,true);
-        }
+      if(box&&box.getAttribute("data-last")!==lastId){
+        inboxMsgCache[inboxOther]=list;
+        renderInboxMessages(list);
       }
     }
   }catch(e){}
