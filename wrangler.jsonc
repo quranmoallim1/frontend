@@ -23,9 +23,10 @@
     ]
   },
   "triggers": {
-    // Runs the lesson lifecycle every minute. This replaces the per-minute
-    // Vercel cron, which the Hobby plan does not allow.
-    "crons": ["* * * * *"]
+    // The backend also advances lessons on user-driven reads, so the scheduled
+    // pass only needs to cover idle periods. Every 15 minutes keeps Neon and
+    // Vercel invocations low without delaying an active class.
+    "crons": ["*/15 * * * *"]
   },
   "vars": {
     // Production backend used by the site (see src/config.js). Change this

@@ -2081,7 +2081,7 @@ function startTeacherQueueRefresh(){
   teacherQueueRefreshTimer=setInterval(function(){
     if(currentUser&&currentUser.role==="teacher"&&$("teacherClassQueueWrap")&&!$("teacherClassQueueWrap").classList.contains("hidden"))window.loadTeacherClassQueue();
     else if(teacherQueueRefreshTimer){clearInterval(teacherQueueRefreshTimer);teacherQueueRefreshTimer=null;}
-  },30000);
+  },60000);
 }
 window.joinClass=async function(){
   var room=$("cRoom").value.trim(), name=(currentUser&&currentUser.name)||$("cName").value.trim()||"Guest";
@@ -4824,11 +4824,12 @@ function nqRefreshBlocked(ids){
   return false;
 }
 window.nqClearRefreshGuard=function(ids){ nqSnapshot(ids); };
-/* Automatic data polling was re-rendering whole portal cards. It is removed.
-   Only lightweight notification and class-start status timers remain. */
+/* Keep background database traffic low: only badge/status checks run on a
+   timer, and only while the tab is visible. Schedules and portal cards refresh
+   when the user opens/updates them. */
 function startNotifPoll(){
   if(notifTimer) return;
-  notifTimer=setInterval(function(){ if(authToken&&!document.hidden){ fetchNotifs(); refreshHeaderClassroomStatus(); if(currentUser) refreshThreads(true); if(currentUser&&currentUser.role==="parent"&&currentParentTab==="classes") loadSchedule(); } },20000);
+  notifTimer=setInterval(function(){ if(authToken&&!document.hidden){ fetchNotifs(); refreshHeaderClassroomStatus(); if(currentUser) refreshThreads(true); } },60000);
   setInterval(function(){ if(!document.hidden) updateStartClassButtons(); },30000);
   refreshHeaderClassroomStatus();
 }
